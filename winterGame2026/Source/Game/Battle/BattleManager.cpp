@@ -1,6 +1,7 @@
 ﻿#include "BattleManager.h"
 #include "Game/Player/Player.h"
 #include"HitBoxSet.h"
+#include"AttackData.h"
 
 namespace
 {
@@ -240,6 +241,14 @@ void BattleManager::ResolveHits(const std::vector<HitEvent>& hitEvents)
 	for (const HitEvent& event : hitEvents)
 	{
 		Player* defender = GetPlayer(event.defender);
+
+		//上段はしゃがんでいる相手には当たらない(空振り)
+		//(攻撃の番号を記録する前に止めるので、持続中に立ち上がると当たる)
+		if (event.attack->level == AttackLevel::high && defender->IsCrouching())
+		{
+			continue;
+		}
+
 		//最後に受けた攻撃の番号を記録
 		defender->GetHitBoxes().SetLastReceivedAttackID(event.attackInstanceId);
 		//当たった処理

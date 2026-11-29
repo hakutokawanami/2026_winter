@@ -52,6 +52,11 @@ public:
 	/// <returns></returns>
 	virtual bool IsGuardBroken()const { return false; }
 	/// <summary>
+	/// しゃがんでいるかどうか(上段が空振りする・ガードできる段が変わる)
+	/// </summary>
+	/// <returns></returns>
+	virtual bool IsCrouching()const { return false; }
+	/// <summary>
 	/// 体の向きを固定するかどうか
 	/// </summary>
 	/// <returns></returns>
@@ -87,6 +92,16 @@ protected:
 	/// </summary>
 	/// <returns></returns>
 	bool IsGuardInput()const;
+	/// <summary>
+	/// スティックを下(1・2・3のどれか)に倒しているか
+	/// </summary>
+	/// <returns></returns>
+	bool IsDownInput()const;
+	/// <summary>
+	/// しゃがみガードの入力(後ろ下)をしているか
+	/// </summary>
+	/// <returns></returns>
+	bool IsCrouchGuardInput()const;
 
 	/// <summary>
 	/// ステートから使うIsTriggerd

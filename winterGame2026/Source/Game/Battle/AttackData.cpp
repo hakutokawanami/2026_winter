@@ -23,11 +23,13 @@ namespace
 	constexpr size_t kMoveFrameColumn = 22;
 	//移動する距離の列番号
 	constexpr size_t kMoveDistanceColumn = 23;
-	//吹き飛ばすかどうかの列番号
-	constexpr size_t kKnockbackColumn = 24;
+	//当たったときの反応の列番号(0:のけぞり 1:吹き飛び 2:転倒)
+	constexpr size_t kReactionColumn = 24;
+	//段の列番号
+	constexpr size_t kLevelColumn = 25;
 	//ファイルの先頭に書く説明
 	constexpr const char* kHeader =
-		"# name,anim,animSpeed,blendTime,bone,length,radius,offsetY,startUp,active,recovery,damage,hitStun,guardStun,isThrow,takeDamageFrame,next,bufferFrame,cancelFrame,nextButton,endBone,moveStart,moveFrame,moveDistance,isKnockback";
+		"# name,anim,animSpeed,blendTime,bone,length,radius,offsetY,startUp,active,recovery,damage,hitStun,guardStun,isThrow,takeDamageFrame,next,bufferFrame,cancelFrame,nextButton,endBone,moveStart,moveFrame,moveDistance,reaction,level";
 
 	/// <summary>
 	/// UTF-8の文字列をワイド文字列に変換する
@@ -155,9 +157,26 @@ bool AttackTable::Load()
 		{
 			def.moveDistance = std::stof(items[kMoveDistanceColumn]);
 		}
-		if (items.size() > kKnockbackColumn && !items[kKnockbackColumn].empty())
+		//当たったときの反応(列が無い古いファイルや空欄のときはのけぞり)
+		if (items.size() > kReactionColumn && !items[kReactionColumn].empty())
 		{
-			def.data.isKnockback = std::stof(items[kKnockbackColumn]);
+			const int reaction = std::stoi(items[kReactionColumn]);
+			assert(0 <= reaction && reaction < static_cast<int>(HitReaction::count) && "AttackData.csvのreactionは0,1,2のどれかにしてください");
+			if (0 <= reaction && reaction < static_cast<int>(HitReaction::count))
+			{
+				def.data.reaction = static_cast<HitReaction>(reaction);
+			}
+		}
+		//段(列が無い古いファイルや空欄のときは中段のまま)
+		if (items.size() > kLevelColumn && !items[kLevelColumn].empty())
+		{
+			def.data.level = ToAttackLevel(items[kLevelColumn]);
+			assert(def.data.level != AttackLevel::count && "AttackData.csvのlevelはhigh,mid,lowのどれかにしてください");
+			//書き間違いのときは中段にしておく
+			if (def.data.level == AttackLevel::count)
+			{
+				def.data.level = AttackLevel::mid;
+			}
 		}
 		m_attacks.push_back(def);
 	}
@@ -179,7 +198,7 @@ bool AttackTable::Save() const
 	for (const auto& def : m_attacks)
 	{
 		char line[512];
-		snprintf(line, sizeof(line), "%s,%s,%.2f,%.0f,%s,%.1f,%.1f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%s,%d,%d,%s,%s,%d,%d,%.1f,%d",
+		snprintf(line, sizeof(line), "%s,%s,%.2f,%.0f,%s,%.1f,%.1f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%s,%d,%d,%s,%s,%d,%d,%.1f,%d,%s",
 			def.name.c_str(),
 			ToUtf8(def.animName).c_str(),
 			def.animSpeed,
@@ -204,7 +223,8 @@ bool AttackTable::Save() const
 			def.moveStart,
 			def.moveFrame,
 			def.moveDistance,
-			def.data.isKnockback ? 1 : 0
+			static_cast<int>(def.data.reaction),
+			ToName(def.data.level)
 			);
 		file << line << "\n";
 	}

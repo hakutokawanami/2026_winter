@@ -91,8 +91,12 @@ void BattleUI::Draw(const RoundManager& round, const Player& p1, const Player& p
 	DrawHpBar(p1);
 	DrawHpBar(p2);
 
-	DrawGuardBar(p1);
-	DrawGuardBar(p2);
+	//ガードブレイクを使うときだけガードゲージを出す
+	if (Player::kUseGuardBreak)
+	{
+		DrawGuardBar(p1);
+		DrawGuardBar(p2);
+	}
 
 	DrawWins(round.GetWins(PlayerID::P1), p1);
 	DrawWins(round.GetWins(PlayerID::P2), p2);

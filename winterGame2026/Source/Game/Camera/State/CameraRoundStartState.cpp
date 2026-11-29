@@ -59,7 +59,8 @@ void CameraRoundStartState::Update()
 	}
 
 	//カメラの位置を計算
-	
+	m_camera.SetCalculatedPosition(target - cameraOffsetDirection * cameraDistance);
+	m_camera.SetCalculatedTarget(target);
 }
 
 bool CameraRoundStartState::IsFinished() const

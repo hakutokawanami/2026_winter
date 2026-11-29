@@ -52,8 +52,6 @@ public:
 	Player* GetPlayer1()const { return m_player1; }
 	Player* GetPlayer2()const { return m_player2; }
 
-	void SetCalculatedPosition(const Vector3& pos)override { m_calculatedPosition = pos; }
-
 private:
 	Player* m_player1;
 	Player* m_player2;

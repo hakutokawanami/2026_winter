@@ -95,7 +95,8 @@ namespace
 		L"ダメージ",
 		L"ヒット硬直",
 		L"ガード硬直",
-		L"吹き飛ばす",
+		L"当たったときの反応",
+		L"段",
 		L"投げ",
 		L"ダメージを受けるF",
 		L"コンボの次の技",
@@ -596,10 +597,22 @@ void AttackEditorScene::ChangeParam(int dir, bool isFast)
 	case Param::guardStun:
 		def.data.guardStun = std::max(0, def.data.guardStun + dir * step);
 		break;
-	case Param::isKnockback:
-		//左右どちらを押しても切り替える
-		def.data.isKnockback = !def.data.isKnockback;
+	case Param::reaction:
+	{
+		//のけぞり→吹き飛び→転倒→のけぞり…と順番に切り替える
+		constexpr int count = static_cast<int>(HitReaction::count);
+		const int next = (static_cast<int>(def.data.reaction) + dir + count) % count;
+		def.data.reaction = static_cast<HitReaction>(next);
 		break;
+	}
+	case Param::level:
+	{
+		//上段→中段→下段→上段…と順番に切り替える
+		constexpr int count = static_cast<int>(AttackLevel::count);
+		const int next = (static_cast<int>(def.data.level) + dir + count) % count;
+		def.data.level = static_cast<AttackLevel>(next);
+		break;
+	}
 	case Param::isThrow:
 		//左右どちらを押しても切り替える
 		def.isThrow = !def.isThrow;
@@ -923,7 +936,8 @@ void AttackEditorScene::DrawParams()
 		case Param::damage:		swprintf_s(value, L"%d", def.data.damage);	break;
 		case Param::hitStun:	swprintf_s(value, L"%dF", def.data.hitStun);	break;
 		case Param::guardStun:	swprintf_s(value, L"%dF", def.data.guardStun);	break;
-		case Param::isKnockback:	swprintf_s(value, L"%s", def.data.isKnockback ? L"ON" : L"OFF");	break;
+		case Param::reaction:	swprintf_s(value, L"%s", kHitReactionLabels[static_cast<size_t>(def.data.reaction)]);	break;
+		case Param::level:	swprintf_s(value, L"%s", kAttackLevelLabels[static_cast<size_t>(def.data.level)]);	break;
 		case Param::isThrow:	swprintf_s(value, L"%s", def.isThrow ? L"ON" : L"OFF");	break;
 		case Param::takeDamageFrame:	swprintf_s(value, L"%dF", def.takeDamageFrame);	break;
 		case Param::next:

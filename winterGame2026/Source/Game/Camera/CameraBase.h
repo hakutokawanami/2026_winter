@@ -9,8 +9,8 @@ public:
 	virtual void Init()abstract;
 	virtual void Update()abstract;
 
-	virtual void SetCalculatedPosition(const Vector3& pos)abstract;
-	virtual void SetCalculatedTarget(const Vector3& target)abstract;
+	void SetCalculatedPosition(const Vector3& pos) { m_calculatedPosition = pos; }
+	void SetCalculatedTarget(const Vector3& target) { m_calculatedTarget = target; }
 protected:
 	//カメラの位置
 	Vector3 m_position = {};

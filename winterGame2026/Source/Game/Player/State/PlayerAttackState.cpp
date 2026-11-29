@@ -1,5 +1,6 @@
 ﻿#include "PlayerAttackState.h"
 #include"PlayerIdleState.h"
+#include"PlayerCrouchState.h"
 #include"PlayerGrabState.h"
 #include"Game/Battle/AttackData.h"
 #include"Game/Battle/HitBoxSet.h"
@@ -89,9 +90,14 @@ void PlayerAttackState::Update()
 		return;
 	}
 
-	//硬直が終わったら Idle に戻る
+	//硬直が終わったら、下を倒していればしゃがみ、そうでなければ立ちに戻る
 	if (m_frame >= m_attack.GetTotalFrame())
 	{
+		if (IsDownInput())
+		{
+			m_player.ChangeState(std::make_unique<PlayerCrouchState>(m_player));
+			return;
+		}
 		m_player.ChangeState(std::make_unique<PlayerIdleState>(m_player));
 		return;
 	}

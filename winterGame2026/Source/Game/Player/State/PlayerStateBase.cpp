@@ -35,6 +35,21 @@ bool PlayerStateBase::IsGuardInput() const
 	return IsBackInput();
 }
 
+bool PlayerStateBase::IsDownInput() const
+{
+	//下は左右に関係ないので、ToScreenDirectionを使わずに3つとも見る
+	const auto direction = GetStickDirection();
+	return direction == StickDirection::down ||
+		direction == StickDirection::downLeft ||
+		direction == StickDirection::downRight;
+}
+
+bool PlayerStateBase::IsCrouchGuardInput() const
+{
+	//後ろ下は相手の位置で変わる
+	return GetStickDirection() == ToScreenDirection(StickDirection::downLeft);
+}
+
 bool PlayerStateBase::IsTriggered(Button button)const
 {
 	if (!m_player.CanControl())

@@ -159,6 +159,8 @@
     <ClCompile Include="Source\Game\Player\State\PlayerThrowSuccessState.cpp" />
     <ClCompile Include="Source\Game\Player\State\PlayerGuardHitState.cpp" />
     <ClCompile Include="Source\Game\Player\State\PlayerGuardBreakState.cpp" />
+    <ClCompile Include="Source\Game\Player\State\PlayerCrouchState.cpp" />
+    <ClCompile Include="Source\Game\Player\State\PlayerTripState.cpp" />
     <ClCompile Include="Source\Game\Player\State\PlayerHitState.cpp" />
     <ClCompile Include="Source\Game\Player\State\PlayerAttackState.cpp" />
     <ClCompile Include="Source\Game\Battle\BattleCollision.cpp" />
@@ -222,6 +224,9 @@
     <ClInclude Include="Source\Game\Player\State\PlayerThrowSuccessState.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerGuardHitState.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerGuardBreakState.h" />
+    <ClInclude Include="Source\Game\Player\State\PlayerCrouchState.h" />
+    <ClInclude Include="Source\Game\Player\State\PlayerTripState.h" />
+    <ClInclude Include="Source\Game\Battle\AttackLevel.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerHitState.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerAttackState.h" />
     <ClInclude Include="Source\Game\Battle\AttackData.h" />

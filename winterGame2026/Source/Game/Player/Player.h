@@ -2,6 +2,7 @@
 #include"Game/Base/GameObject.h"
 #include"Game/Common/PlayerID.h"
 #include"Game/Common/MatchSetting.h"
+#include"Game/Battle/AttackLevel.h"
 #include<string>
 #include<memory>
 
@@ -19,9 +20,21 @@ public:
 	//最大HP
 	static constexpr int kMaxHp = 1000;
 //	static constexpr int kMaxHp = 100;
+	//ガードブレイク(ガード耐久)を使うか
+	//(段の読み合いでガードを崩すので、今は使わない。BattleUIのゲージ表示もこれを見る)
+	static constexpr bool kUseGuardBreak = false;
 
 	//アニメーション名たち
 	static constexpr const wchar_t* kIdleAnimName = L"Armature|Idle";
+	//しゃがみアニメーション
+	static constexpr const wchar_t* kCrouchIdleAnimName = L"Armature|CrouchIdle";
+	static constexpr const wchar_t* kCrouchGuardAnimName = L"Armature|CrouchGuard";
+	static constexpr const wchar_t* kCrouchGuardHitAnimName = L"Armature|CrouchGuardHit";
+	//しゃがみ攻撃アニメーション
+	static constexpr const wchar_t* kCrouchPunch01AnimName = L"Armature|CrouchPunch01";
+	static constexpr const wchar_t* kCrouchPunch02AnimName = L"Armature|CrouchPunch02";
+	static constexpr const wchar_t* kCrouchKick01AnimName = L"Armature|CrouchKick01";
+	static constexpr const wchar_t* kCrouchKick02AnimName = L"Armature|CrouchKick02";
 	//歩きアニメーション
 	static constexpr const wchar_t* kWalkForwardAnimName = L"Armature|WalkForward";
 	static constexpr const wchar_t* kWalkBackAnimName = L"Armature|WalkBack";
@@ -78,6 +91,8 @@ public:
 	static constexpr const wchar_t* kDownAnimName = L"Armature|DownFaceUp";
 	//吹き飛びアニメーション
 	static constexpr const wchar_t* kKnockbackAnimName = L"Armature|KnockDown";
+	//転倒アニメーション(足払いなどでその場で後ろに倒れる)
+	static constexpr const wchar_t* kTripAnimName = L"Armature|Trip";
 
 public:
 	Player(PlayerID id,CharacterID characterID, int modelHandle, BattleManager* battleManager);
@@ -160,6 +175,17 @@ public:
 	/// </summary>
 	/// <returns></returns>
 	bool IsThrowable()const;
+	/// <summary>
+	/// しゃがんでいるかどうか
+	/// </summary>
+	/// <returns></returns>
+	bool IsCrouching()const;
+	/// <summary>
+	/// 今の構え(立ち・しゃがみ)で、この段の攻撃をガードできるか
+	/// </summary>
+	/// <param name="level">攻撃の段</param>
+	/// <returns></returns>
+	bool CanGuard(AttackLevel level)const;
 	/// <summary>
 	/// 投げられる処理
 	/// </summary>

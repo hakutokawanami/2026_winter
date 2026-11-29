@@ -1,8 +1,27 @@
 ﻿#pragma once
 #include"HitBox.h"
 #include"Engine/Input/Button.h"
+#include"AttackLevel.h"
 #include<string>
 #include<deque>
+
+/// <summary>
+/// 攻撃が当たったときの相手の反応
+/// (CSVには番号で書く。前は吹き飛ぶかどうかの0/1だったので、0と1の意味はそのまま)
+/// </summary>
+enum class HitReaction
+{
+	normal,		//0：のけぞる
+	knockback,	//1：吹き飛んでダウン
+	trip,		//2：その場で転んでダウン(足払いなど)
+	count
+};
+
+//エディタに表示する名前
+inline constexpr const wchar_t* kHitReactionLabels[] =
+{
+	L"のけぞり", L"吹き飛び", L"転倒"
+};
 
 /// <summary>
 /// 技の性能
@@ -21,8 +40,10 @@ struct AttackData
 	int hitStun;
 	//ガード時に相手が動けないフレーム
 	int guardStun;
-	//吹き飛ぶかどうか
-	bool isKnockback = false;
+	//当たったときの相手の反応
+	HitReaction reaction = HitReaction::normal;
+	//段(上段・中段・下段。設定し忘れても困らないように中段にしておく)
+	AttackLevel level = AttackLevel::mid;
 };
 
 /// <summary>

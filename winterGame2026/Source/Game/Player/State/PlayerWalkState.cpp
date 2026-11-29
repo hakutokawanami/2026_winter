@@ -1,5 +1,6 @@
 ﻿#include "PlayerWalkState.h"
 #include"PlayerIdleState.h"
+#include"PlayerCrouchState.h"
 #include"PlayerAttackState.h"
 #include"PlayerGrabState.h"
 #include"Game/Battle/AttackData.h"
@@ -22,8 +23,7 @@ void PlayerWalkState::Update()
 	{
 		{ StickDirection::right,PlayerWalkState::Type::forward },
 		{ StickDirection::left,PlayerWalkState::Type::back },
-		{ StickDirection::downRight,PlayerWalkState::Type::forward },
-		{ StickDirection::downLeft,PlayerWalkState::Type::back }
+		//斜め下(1・3)はしゃがみに使うので歩かない
 	};
 
 	const StickDirection stick = GetStickDirection();
@@ -87,6 +87,13 @@ void PlayerWalkState::Update()
 		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get("HeavyKick")));
 		return;
 	}
+	//下(1・2・3)を倒したらしゃがみへ
+	if (IsDownInput())
+	{
+		m_player.ChangeState(std::make_unique<PlayerCrouchState>(m_player));
+		return;
+	}
+
 	//ニュートラルに入っていたらIdleへ
 	if (stick == StickDirection::neutral ||
 		stick == StickDirection::up ||

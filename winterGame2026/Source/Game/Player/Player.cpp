@@ -15,6 +15,7 @@
 #include"State/PlayerThrowBreakState.h"
 #include"State/PlayerDeadState.h"
 #include"State/PlayerKnockbackState.h"
+#include"State/PlayerTripState.h"
 #include"Game/Battle/BattleManager.h"
 #include"Game/Battle/HitBoxSet.h"
 #include"Game/Battle/AttackData.h"
@@ -410,22 +411,27 @@ void Player::ApplyDxLibMatrix()
 
 bool Player::OnHit(const AttackData& attack)
 {
-	if(m_state->IsGuarding())
+	//今の構えと技の段でガードできるか
+	if(CanGuard(attack.level))
 	{
-		//ガード耐久を減らす
-		m_guardHp = (std::max)(m_guardHp - attack.damage * kGuardDamageRate, 0.0f);
-		//しばらく回復しないようにする
-		m_guardRecoverWait = kGuardRecoverDelay;
-
-		//耐久がなくなったらガードブレイク
-		if (m_guardHp <= 0.0f)
+		//ガードブレイク(段の読み合いでガードを崩すので、今は使わない)
+		if (kUseGuardBreak)
 		{
-			ChangeState(std::make_unique<PlayerGuardBreakState>(*this));
-			return false;
+			//ガード耐久を減らす
+			m_guardHp = (std::max)(m_guardHp - attack.damage * kGuardDamageRate, 0.0f);
+			//しばらく回復しないようにする
+			m_guardRecoverWait = kGuardRecoverDelay;
+
+			//耐久がなくなったらガードブレイク
+			if (m_guardHp <= 0.0f)
+			{
+				ChangeState(std::make_unique<PlayerGuardBreakState>(*this));
+				return false;
+			}
 		}
 
-		//ガード入力をしていたらガード
-		ChangeState(std::make_unique<PlayerGuardHitState>(*this, attack));
+		//ガード(しゃがみガードかどうかは、ステートが変わる前に読んでおく)
+		ChangeState(std::make_unique<PlayerGuardHitState>(*this, attack, m_state->IsCrouching()));
 		return false;
 	}
 	else
@@ -439,9 +445,16 @@ bool Player::OnHit(const AttackData& attack)
 		}
 
 		//吹き飛び
-		if (attack.isKnockback)
+		if (attack.reaction == HitReaction::knockback)
 		{
 			ChangeState(std::make_unique<PlayerKnockbackState>(*this));
+			return true;
+		}
+
+		//その場で転ぶ(足払いなど)
+		if (attack.reaction == HitReaction::trip)
+		{
+			ChangeState(std::make_unique<PlayerTripState>(*this));
 			return true;
 		}
 		
@@ -454,6 +467,28 @@ bool Player::OnHit(const AttackData& attack)
 bool Player::IsThrowable() const
 {
 	return m_state->IsThrowable();
+}
+
+bool Player::IsCrouching() const
+{
+	return m_state->IsCrouching();
+}
+
+bool Player::CanGuard(AttackLevel level) const
+{
+	//ガードの構えでなければガードできない
+	if (!m_state->IsGuarding())
+	{
+		return false;
+	}
+	const bool isCrouch = m_state->IsCrouching();
+	switch (level)
+	{
+	case AttackLevel::high:	return !isCrouch;	//しゃがみには空振りするので、しゃがみでここには来ない
+	case AttackLevel::mid:	return !isCrouch;	//立ちガードだけ
+	case AttackLevel::low:	return isCrouch;	//しゃがみガードだけ
+	default:				return false;
+	}
 }
 
 void Player::OnThrowHit(const AttackData& attack)

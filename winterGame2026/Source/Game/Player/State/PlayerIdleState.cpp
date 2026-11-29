@@ -1,6 +1,7 @@
 ﻿#include "PlayerIdleState.h"
 #include"PlayerStepState.h"
 #include"PlayerWalkState.h"
+#include"PlayerCrouchState.h"
 #include"PlayerAttackState.h"
 #include"PlayerGrabState.h"
 #include"Game/Battle/AttackData.h"
@@ -78,6 +79,13 @@ void PlayerIdleState::Update()
 			m_player.ChangeState(std::make_unique<PlayerStepState>(m_player, type));
 			return;
 		}
+	}
+
+	//しゃがみ(下の2回倒しのステップを先に見ているので、1回目に倒したときはここに来る)
+	if (IsDownInput())
+	{
+		m_player.ChangeState(std::make_unique<PlayerCrouchState>(m_player));
+		return;
 	}
 
 	for (auto dir : dirTable)
