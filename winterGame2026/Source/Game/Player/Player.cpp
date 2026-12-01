@@ -79,6 +79,8 @@ namespace
 	constexpr int kGuardRecoverDelay = 120;
 	//1フレームに回復する量
 	constexpr float kGuardRecoverSpeed = 2.0f;
+	//超必殺技が出せる体力の割合
+	constexpr float kSuperAttackHpRate = 0.5f;	
 }
 
 Player::Player(PlayerID id, CharacterID characterID, int modelHandle, BattleManager* battleManager) :
@@ -91,7 +93,8 @@ Player::Player(PlayerID id, CharacterID characterID, int modelHandle, BattleMana
 	m_prevRootMotion({}),
 	m_rootMotionDirection({}),
 	m_guardHp(kMaxGuardHp),
-	m_guardRecoverWait(0)
+	m_guardRecoverWait(0),
+	m_CanSuperAttack(false)
 {
 	//モデル複製
 	m_modelHandle = MV1DuplicateModel(modelHandle);
