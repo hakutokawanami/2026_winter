@@ -125,6 +125,11 @@ namespace
 		L"mixamorig:Head",
 		L"mixamorig:Spine2",
 		L"mixamorig:Hips",
+		//腕全体・脚全体をカプセルにするときの付け根(肩・股関節)
+		L"mixamorig:LeftArm",
+		L"mixamorig:RightArm",
+		L"mixamorig:LeftUpLeg",
+		L"mixamorig:RightUpLeg",
 	};
 
 	//攻撃判定の終点に付けられるボーン(先頭の空文字は「なし」=1つのボーンだけ)
@@ -144,6 +149,11 @@ namespace
 		L"mixamorig:Head",
 		L"mixamorig:Spine2",
 		L"mixamorig:Hips",
+		//腕全体・脚全体をカプセルにするときの付け根(肩・股関節)
+		L"mixamorig:LeftArm",
+		L"mixamorig:RightArm",
+		L"mixamorig:LeftUpLeg",
+		L"mixamorig:RightUpLeg",
 	};
 
 	/// <summary>

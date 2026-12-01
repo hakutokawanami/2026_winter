@@ -9,6 +9,7 @@
 #include"Game/Battle/BattleManager.h"
 #include"Engine/Input/InputManager.h"
 #include"Engine/Input/PadInputSource.h"
+#include"Engine/Input/DummyInputSource.h"
 #include"Game/Cpu/CpuInputSource.h"
 #include"Game/Battle/RoundManager.h"
 #include"Game/Battle/BattleUI.h"
@@ -71,7 +72,7 @@ GameScene::GameScene(SceneController& controller, const MatchSetting& matchSetti
 	else if (matchSetting.gameMode == GameMode::training)
 	{
 		m_player1->SetInputSource(std::make_unique<PadInputSource>(m_player1->GetPlayerID()));
-		m_player2->SetInputSource(std::make_unique<CpuInputSource>(*m_player2));
+		m_player2->SetInputSource(std::make_unique<DummyInputSource>());
 	}
 
 	//バトルマネージャー初期化

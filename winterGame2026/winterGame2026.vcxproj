@@ -203,6 +203,7 @@
     <ClCompile Include="Source\Game\Base\StateBase.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Source\Engine\Input\DummyInputSource.h" />
     <ClInclude Include="Source\Game\Scene\CharacterSelectScene.h" />
     <ClInclude Include="Source\Game\Scene\ModeSelectScene.h" />
     <ClInclude Include="Source\Engine\Input\CommandInput.h" />
