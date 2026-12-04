@@ -265,7 +265,11 @@ public:
 	/// 超必殺技が出せるかどうかを取得する
 	/// </summary>
 	/// <returns></returns>
-	bool CanSuperAttack()const { return m_CanSuperAttack; }
+	bool CanSuperAttack()const;
+	/// <summary>
+	/// 超必殺技を使った
+	/// </summary>
+	void UseSuperAttack() { m_isSuperAttackUsed = true; }
 
 	/// <summary>
 	/// ガード耐久を取得する
@@ -309,8 +313,8 @@ private:
 	Vector3 m_rootMotionDirection;
 	//コマンド入力の履歴
 	std::unique_ptr<CommandInput>m_commandInput;
-	//超必殺技を出せるかどうか
-	bool m_CanSuperAttack;
+	//超必殺技を使ったかどうか
+	bool m_isSuperAttackUsed;
 	//ガード耐久値
 	float m_guardHp;
 	//ガード耐久が回復し始めるまでの残りフレーム

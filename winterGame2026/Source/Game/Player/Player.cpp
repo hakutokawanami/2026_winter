@@ -80,7 +80,7 @@ namespace
 	//1フレームに回復する量
 	constexpr float kGuardRecoverSpeed = 2.0f;
 	//超必殺技が出せる体力の割合
-	constexpr float kSuperAttackHpRate = 0.5f;	
+	constexpr float kSuperAttackHpRate = 0.3f;	
 }
 
 Player::Player(PlayerID id, CharacterID characterID, int modelHandle, BattleManager* battleManager) :
@@ -94,7 +94,7 @@ Player::Player(PlayerID id, CharacterID characterID, int modelHandle, BattleMana
 	m_rootMotionDirection({}),
 	m_guardHp(kMaxGuardHp),
 	m_guardRecoverWait(0),
-	m_CanSuperAttack(false)
+	m_isSuperAttackUsed(false)
 {
 	//モデル複製
 	m_modelHandle = MV1DuplicateModel(modelHandle);
@@ -241,6 +241,12 @@ void Player::Update()
 	ApplyDxLibMatrix();
 
 #ifdef _DEBUG
+	
+	if (CheckHitKey(KEY_INPUT_1))
+	{
+		m_hp = kMaxHp * kSuperAttackHpRate;
+	}
+
 	StickDirection direction = m_input->GetStickDirection();
 
 	const int x = 100 + static_cast<int>(m_playerID) * 200;
@@ -558,7 +564,7 @@ void Player::RoundReset()
 	m_hp = kMaxHp;
 	ResetGuardHp();
 	m_guardRecoverWait = 0;
-
+	m_isSuperAttackUsed = false;
 	m_InputBuffer->AllClear();
 	m_commandInput->Clear();
 }
@@ -586,6 +592,17 @@ void Player::CheckCanPush()
 	{
 		m_hitBoxes->SetPushBoxActive(false);
 	}
+}
+
+bool Player::CanSuperAttack() const
+{
+	const float hpRate = static_cast<float>(m_hp) / static_cast<float>(kMaxHp);
+	if(m_isSuperAttackUsed)
+	{
+		return false;
+	}
+
+	return hpRate <= kSuperAttackHpRate;
 }
 
 float Player::GetGuardRate() const

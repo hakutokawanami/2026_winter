@@ -19,20 +19,27 @@ void PlayerCrouchState::Enter()
 
 void PlayerCrouchState::Update()
 {
-	//コマンド技(236・623の途中でしゃがみになるので、ここでも見る)
+	//超必殺技
+	if (TrySuperAttack())
+	{
+		return;
+	}
+
+	//コマンド技
 	if (TryCommandMove())
 	{
 		return;
 	}
 
-	//しゃがみから出す技(ボタンと技の名前の表)
+	//しゃがみから出す技
 	static constexpr std::pair<Button, const char*> kCrouchAttacks[] =
 	{
-		{ Button::X, "CrouchJab" },		//速いパンチ(下段)
-		{ Button::Y, "CrouchPunch" },	//踏み込むパンチ(中段)
-		{ Button::A, "CrouchKick" },	//前に蹴り出すキック(下段)
-		{ Button::B, "LowSweep" },		//足払い(下段・ダウン)
+		{ Button::X, "CrouchJab" },		
+		{ Button::Y, "CrouchPunch" },	
+		{ Button::A, "CrouchKick" },	
+		{ Button::B, "LowSweep" },		
 	};
+
 	for (const auto& [button, name] : kCrouchAttacks)
 	{
 		if (IsBufferd(button, kBufferFrame))
@@ -50,7 +57,6 @@ void PlayerCrouchState::Update()
 	}
 
 	//ガードの入力でしゃがみガードの構えに変える
-	//(Playは同じアニメーションが再生中なら何もしないので、毎フレーム呼んでもよい)
 	m_animationController.Play(IsCrouchGuardInput() ? Player::kCrouchGuardAnimName : Player::kCrouchIdleAnimName, true, kBlendTime);
 }
 

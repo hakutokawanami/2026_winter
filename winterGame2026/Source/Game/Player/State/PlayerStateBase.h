@@ -11,6 +11,9 @@
 class PlayerStateBase : public StateBase
 {
 public:
+	//先行入力を受け付けるフレーム数(この数以内に押されていたら技を出す)
+	static constexpr int kBufferFrame = 10;
+
 	PlayerStateBase(Player& player);
 
 	/// <summary>
@@ -73,6 +76,11 @@ public:
 	/// </summary>
 	/// <returns></returns>
 	virtual bool UseRootMotion()const { return false; }
+	/// <summary>
+	/// 超必殺技を打っているかどうか
+	/// </summary>
+	/// <returns></returns>
+	virtual bool IsSuperAttacking()const { return false; }
 
 protected:
 	/// <summary>
@@ -138,6 +146,11 @@ protected:
 	/// </summary>
 	/// <returns></returns>
 	bool TryCommandMove();
+	/// <summary>
+	/// 超必殺技の入力をチェックして成立していたら技を出す
+	/// </summary>
+	/// <returns></returns>
+	bool TrySuperAttack();
 
 	Player& m_player;
 

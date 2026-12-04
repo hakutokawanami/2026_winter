@@ -4,12 +4,8 @@
 #include"Engine/Input/IInputSource.h"
 #include"Engine/Input/CommandInput.h"
 #include"PlayerAttackState.h"
+#include"PlayerSuperAttackState.h"
 #include"Game/Battle/AttackData.h"
-
-namespace
-{
-	constexpr int kCommandBufferFrame = 10;
-}
 
 PlayerStateBase::PlayerStateBase(Player& player):
 	m_player(player),
@@ -106,7 +102,7 @@ bool PlayerStateBase::TryCommandMove()
 	auto tryMove = [&](std::string_view command, int maxFrame, Button button, const char* attack)
 		{
 			// コマンドとボタンの判定
-			if (!IsCommandInput(command, maxFrame) || !IsBufferd(button, kCommandBufferFrame))
+			if (!IsCommandInput(command, maxFrame) || !IsBufferd(button, kBufferFrame))
 			{
 				return false;
 			}
@@ -121,4 +117,21 @@ bool PlayerStateBase::TryCommandMove()
 	if (tryMove("236", 15, Button::Y, "RushPunch")) return true;
 
 	return false;
+}
+
+bool PlayerStateBase::TrySuperAttack()
+{
+	if(!m_player.CanSuperAttack())
+	{
+		return false;
+	}
+
+	if(!IsBufferd(Button::R, kBufferFrame))
+	{
+		return false;
+	}
+
+	m_player.UseSuperAttack();
+	m_player.ChangeState(std::make_unique<PlayerSuperAttackState>(m_player));
+	return true;
 }

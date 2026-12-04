@@ -54,6 +54,12 @@ void PlayerWalkState::Update()
 		break;
 	}
 
+	//超必殺技
+	if (TrySuperAttack())
+	{
+		return;
+	}
+
 	//コマンド技
 	if (TryCommandMove())
 	{

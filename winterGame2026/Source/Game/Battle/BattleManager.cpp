@@ -254,7 +254,7 @@ void BattleManager::ResolveHits(const std::vector<HitEvent>& hitEvents)
 		//当たった処理
 		bool isShake = defender->OnHit(*event.attack);
 		//イベントを保存
-		m_events.push_back(BattleEvent{ isShake });
+		m_events.push_back(BattleEvent{.type = BattleEventType::hit, .isShake = isShake });
 	}
 }
 

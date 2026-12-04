@@ -6,12 +6,6 @@
 #include"PlayerGrabState.h"
 #include"Game/Battle/AttackData.h"
 
-namespace
-{
-	//先行入力を受け付けるフレーム数(この数以内に押されていたら技を出す)
-	constexpr int kBufferFrame = 10;
-}
-
 void PlayerIdleState::Enter()
 {
 	m_animationController.Play(Player::kIdleAnimName);
@@ -34,6 +28,12 @@ void PlayerIdleState::Update()
 		StickDirection::right,
 		StickDirection::left,
 	};
+
+	//超必殺技
+	if (TrySuperAttack())
+	{
+		return;
+	}
 
 	//コマンド技
 	if (TryCommandMove())

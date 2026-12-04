@@ -44,6 +44,8 @@ InputManager::InputManager() :
 							{PeripheralType::pad,PAD_INPUT_C} };
 	m_inputTable["Y"] = { {PeripheralType::keyBoard,KEY_INPUT_V},
 							{PeripheralType::pad,PAD_INPUT_X} };
+	m_inputTable["R"] = { {PeripheralType::keyBoard, KEY_INPUT_B},
+							{PeripheralType::pad,PAD_INPUT_Z} };
 	m_inputTable["START"] = { {PeripheralType::keyBoard,KEY_INPUT_RETURN},
 							{PeripheralType::pad,PAD_INPUT_R} };
 	m_inputTable["SELECT"] = { {PeripheralType::keyBoard,KEY_INPUT_Z},

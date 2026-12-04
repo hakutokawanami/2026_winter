@@ -139,6 +139,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Source\Game\Player\State\PlayerSuperAttackState.cpp" />
     <ClCompile Include="Source\Game\Camera\State\CameraStateBase.cpp" />
     <ClCompile Include="Source\Game\Scene\CharacterSelectScene.cpp" />
     <ClCompile Include="Source\Game\Scene\ModeSelectScene.cpp" />
@@ -203,6 +204,7 @@
     <ClCompile Include="Source\Game\Base\StateBase.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Source\Game\Player\State\PlayerSuperAttackState.h" />
     <ClInclude Include="Source\Engine\Input\DummyInputSource.h" />
     <ClInclude Include="Source\Game\Scene\CharacterSelectScene.h" />
     <ClInclude Include="Source\Game\Scene\ModeSelectScene.h" />

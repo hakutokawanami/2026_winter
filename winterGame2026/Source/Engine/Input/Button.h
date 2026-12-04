@@ -9,13 +9,14 @@ enum class Button
 	B,
 	X,
 	Y,
+	R,
 	count
 };
 
 //ボタンの名前
 inline constexpr std::array<const char*, static_cast<size_t>(Button::count)>kButtonNames =
 {
-	"A","B","X","Y"
+	"A","B","X","Y","R"
 };
 
 //名前にして受け取る

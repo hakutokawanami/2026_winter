@@ -90,10 +90,22 @@ public:
 	/// </summary>
 	/// <param name="events"></param>
 	void ResolveThrowHits(const std::vector<ThrowHitEvent>& throwEvents,const std::vector<HitEvent>& hitEvents);
-
+	
+	//バトル中に起きた出来事の種類
+	enum class BattleEventType
+	{
+		hit,         //攻撃が当たった
+		superStart,  //超必殺技を出した
+		superHit,    //超必殺技が当たった
+	};
 	//このフレームに起こるイベント
 	struct BattleEvent
 	{
+		//種類
+		BattleEventType type = BattleEventType::hit;
+		//どのプレイヤーが起こしたか
+		PlayerID player = PlayerID::P1;
+		//カメラを揺らすかどうか
 		bool isShake;
 	};
 	//イベントのクリア
