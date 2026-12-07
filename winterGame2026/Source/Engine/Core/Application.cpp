@@ -80,7 +80,8 @@ void Application::Run()
 	auto& resourceManager = ResourceManager::GetInstance();
 	resourceManager.LoadResources();
 	//技の情報を読み込む
-	AttackTable::GetInstance().Load();
+	//(キャラごとに Data/Attack/Character1.csv・Character2.csv)
+	AttackTable::LoadAll();
 
 	//シーンの作成
 	SceneController SceneController;

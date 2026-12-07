@@ -8,6 +8,8 @@
 #include"Engine/Input/Button.h"
 #include<string_view>
 
+struct AttackDef;
+
 class PlayerStateBase : public StateBase
 {
 public:
@@ -81,6 +83,17 @@ public:
 	/// </summary>
 	/// <returns></returns>
 	virtual bool IsSuperAttacking()const { return false; }
+	/// <summary>
+	/// 後ろ投げをしようとしているかどうか(つかみの途中で後ろが入っていたらtrue)
+	/// </summary>
+	/// <returns></returns>
+	virtual bool IsBackThrowing()const { return false; }
+	/// <summary>
+	/// 今出している技のデータ(技を出していなければnullptr)
+	/// (CPUが相手の技の段を見てガードを選ぶのに使う)
+	/// </summary>
+	/// <returns></returns>
+	virtual const AttackData* GetAttackData()const { return nullptr; }
 
 protected:
 	/// <summary>
@@ -141,6 +154,13 @@ protected:
 	/// <param name="maxFrame"></param>
 	/// <returns></returns>
 	bool IsCommandInput(std::string_view command, int maxFrame)const;
+	/// <summary>
+	/// 自分のキャラの技を名前で探す
+	/// (相手の技を探すときは、相手のPlayerのGetAttackTableを使うこと)
+	/// </summary>
+	/// <param name="name">技の名前(CSVのname)</param>
+	/// <returns></returns>
+	const AttackDef& GetAttack(const std::string& name)const;
 	/// <summary>
 	/// コマンド技の入力をチェックして成立していたら技を出す
 	/// </summary>

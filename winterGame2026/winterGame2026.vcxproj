@@ -230,6 +230,7 @@
     <ClInclude Include="Source\Game\Player\State\PlayerCrouchState.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerTripState.h" />
     <ClInclude Include="Source\Game\Battle\AttackLevel.h" />
+    <ClInclude Include="Source\Game\Common\SuperAttackSetting.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerHitState.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerAttackState.h" />
     <ClInclude Include="Source\Game\Battle\AttackData.h" />

@@ -44,7 +44,7 @@ void PlayerAttackState::Update()
 		{
 			if (IsBufferd(Button::X, kGrabCancelFrame))
 			{
-				m_player.ChangeState(std::make_unique<PlayerGrabState>(m_player, AttackTable::GetInstance().Get("Grab")));
+				m_player.ChangeState(std::make_unique<PlayerGrabState>(m_player, GetAttack("Grab")));
 				return;
 			}
 		}
@@ -56,7 +56,7 @@ void PlayerAttackState::Update()
 		{
 			if (IsBufferd(Button::A, kGrabCancelFrame))
 			{
-				m_player.ChangeState(std::make_unique<PlayerGrabState>(m_player, AttackTable::GetInstance().Get("Grab")));
+				m_player.ChangeState(std::make_unique<PlayerGrabState>(m_player, GetAttack("Grab")));
 				return;
 			}
 		}
@@ -85,7 +85,7 @@ void PlayerAttackState::Update()
 
 	if (CanCombo() && IsBufferd(m_attack.nextButton, m_attack.bufferFrame))
 	{
-		const AttackDef& next = AttackTable::GetInstance().Get(m_attack.next);
+		const AttackDef& next = GetAttack(m_attack.next);
 		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, next));
 		return;
 	}
@@ -107,6 +107,16 @@ void PlayerAttackState::Exit()
 {
 	//攻撃判定が残らないようにする
 	m_player.GetHitBoxes().EndAttack();
+}
+
+bool PlayerAttackState::IsInvincible() const
+{
+	return m_frame < m_attack.invincibleEnd;
+}
+
+const AttackData* PlayerAttackState::GetAttackData() const
+{
+	return &m_attack.data;
 }
 
 bool PlayerAttackState::CanCombo() const

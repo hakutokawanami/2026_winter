@@ -4,6 +4,7 @@
 #include"RoundManager.h"
 #include<DxLib.h>
 #include<algorithm>
+#include<cmath>
 
 namespace
 {
@@ -24,6 +25,13 @@ namespace
 	constexpr unsigned int kGuardLowColor = 0xff6030;
 	constexpr unsigned int kGuardBackColor = 0x202840;
 
+	//HPバーの色
+	constexpr unsigned int kHpColor = 0xffd040;
+	//超必殺技が使えるときの色(この色とふつうの色を行き来して光る)
+	constexpr unsigned int kHpSuperColor = 0xff4020;
+	//超必殺技が使えるときに光る周期(ミリ秒)
+	constexpr int kSuperBlinkPeriod = 600;
+
 	//勝利ラウンドの四角
 	constexpr int kWinBoxWidth = 28;
 	constexpr int kWinBoxHeight = 14;
@@ -34,6 +42,20 @@ namespace
 	//点灯している色・消えている色
 	constexpr unsigned int kWinOnColor = 0xffd040;
 	constexpr unsigned int kWinOffColor = 0x303030;
+
+	/// <summary>
+	/// 2つの色を割合で混ぜる(0ならa、1ならb)
+	/// </summary>
+	unsigned int LerpColor(unsigned int a, unsigned int b, float rate)
+	{
+		auto mix = [&](int shift)
+			{
+				const int ca = (a >> shift) & 0xff;
+				const int cb = (b >> shift) & 0xff;
+				return static_cast<unsigned int>(ca + (cb - ca) * rate) << shift;
+			};
+		return mix(16) | mix(8) | mix(0);
+	}
 
 	//フェーズの文字
 	//最初の大きさ・最後の大きさ
@@ -123,18 +145,33 @@ void BattleUI::DrawHpBar(const Player& player) const
 		x = wsize.w - kMarginX - kBarWidth;
 	}
 
+	//超必殺技が使えるときは、ふつうの色と赤を行き来して光らせる(相手からも見える)
+	const bool canSuper = player.CanSuperAttack();
+	unsigned int color = kHpColor;
+	if (canSuper)
+	{
+		//0→1→0と行き来する割合
+		const float t = static_cast<float>(GetNowCount() % kSuperBlinkPeriod) / kSuperBlinkPeriod;
+		const float rate = 1.0f - std::abs(t * 2.0f - 1.0f);
+		color = LerpColor(kHpColor, kHpSuperColor, rate);
+	}
+
 	//背景(減った部分)
 	DrawBox(x, kBarY, x + kBarWidth, kBarY + kBarHeight, 0x502020, true);
 	//残りHP(画面の中央側から減っていく)
 	if (player.GetPlayerID() == PlayerID::P1)
 	{
-		DrawBox(x, kBarY, x + fill, kBarY + kBarHeight, 0xffd040, true);
+		DrawBox(x, kBarY, x + fill, kBarY + kBarHeight, color, true);
 	}
 	else if (player.GetPlayerID() == PlayerID::P2)
 	{
-		DrawBox(x + kBarWidth - fill, kBarY, x + kBarWidth, kBarY + kBarHeight, 0xffd040, true);
+		DrawBox(x + kBarWidth - fill, kBarY, x + kBarWidth, kBarY + kBarHeight, color, true);
 	}
-	//枠
+	//枠(使えるときは光っている色の太い枠にする)
+	if (canSuper)
+	{
+		DrawBox(x - 2, kBarY - 2, x + kBarWidth + 2, kBarY + kBarHeight + 2, color, false);
+	}
 	DrawBox(x, kBarY, x + kBarWidth, kBarY + kBarHeight, 0xffffff, false);
 }
 

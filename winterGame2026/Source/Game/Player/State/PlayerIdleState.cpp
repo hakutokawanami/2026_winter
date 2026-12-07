@@ -44,28 +44,28 @@ void PlayerIdleState::Update()
 	//攻撃
 	if (IsBufferd(Button::Y, kBufferFrame))
 	{
-		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get("Jab")));
+		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, GetAttack("Jab")));
 		return;
 	}
 	
 	//攻撃
 	if (IsBufferd(Button::X, kBufferFrame))
 	{
-		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get("Combo01_1")));
+		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, GetAttack("Combo01_1")));
 		return;
 	}
 
 	//攻撃
 	if (IsBufferd(Button::A, kBufferFrame))
 	{
-		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get("Kick")));
+		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, GetAttack("Kick")));
 		return;
 	}
 
 	//攻撃
 	if (IsBufferd(Button::B, kBufferFrame))
 	{
-		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get("HeavyKick")));
+		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, GetAttack("HeavyKick")));
 		return;
 	}
 

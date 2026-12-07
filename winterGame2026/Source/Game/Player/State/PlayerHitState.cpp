@@ -3,12 +3,8 @@
 
 namespace
 {
-	//このフレーム数以上のけぞる技は大きいのけぞりにする
-	constexpr int kHeavyHitStun = 40;
 	//ノックバックするフレーム数
 	constexpr int kKnockbackFrame = 8;
-	//ノックバックの最初の速さ
-	constexpr float kKnockbackSpeed = 6.0f;
 	//アニメーションのブレンドにかけるフレーム数
 	constexpr float kHitBlendTime = 10.0f;
 }
@@ -23,8 +19,8 @@ PlayerHitState::PlayerHitState(Player& player, const AttackData& attack):
 
 void PlayerHitState::Enter()
 {
-	//のけぞる時間からアニメーションを選ぶ
-	const wchar_t* anim = (m_attack.hitStun >= kHeavyHitStun) ? Player::kHitHeadHeavyAnimName : Player::kHitHeadLightAnimName;
+	//技に設定されたのけぞりの大きさでアニメーションを選ぶ
+	const wchar_t* anim = (m_attack.hitSize == HitSize::heavy) ? Player::kHitHeadHeavyAnimName : Player::kHitHeadLightAnimName;
 	//アニメーションを最初から再生
 	m_animationController.Play(anim, false, kHitBlendTime, 0.5f, true);
 	//のけぞり時間ぴったりでアニメが終わる速さにする
@@ -44,7 +40,9 @@ void PlayerHitState::Update()
 	if (m_frame <= kKnockbackFrame)
 	{
 		float rate = 1.0f - static_cast<float>(m_frame - 1) / kKnockbackFrame;
-		m_player.GetTransform().Translate(m_knockbackDir * (kKnockbackSpeed * rate));
+		//最初の速さ(rateの合計は(kKnockbackFrame+1)/2なので、合計でちょうどknockbackだけ下がる)
+		const float startSpeed = m_attack.knockback * 2.0f / (kKnockbackFrame + 1);
+		m_player.GetTransform().Translate(m_knockbackDir * (startSpeed * rate));
 	}
 
 	if(m_frame >= m_attack.hitStun)

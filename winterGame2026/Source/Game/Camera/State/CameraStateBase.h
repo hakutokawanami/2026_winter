@@ -26,6 +26,12 @@ public:
 	/// <returns></returns>
 	virtual bool IsFinished()const { return false; }
 
+	/// <summary>
+	/// 演出が終わったとき、補間せずにパッと通常のカメラに戻すか
+	/// </summary>
+	/// <returns></returns>
+	virtual bool IsCutOnFinish()const { return false; }
+
 protected:
 	BattleCamera& m_camera;
 };

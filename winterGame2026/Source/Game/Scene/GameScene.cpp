@@ -6,6 +6,7 @@
 #include"Engine/Core/ResourceManager.h"
 #include"Game/Common/PlayerID.h"
 #include"Game/Camera/BattleCamera.h"
+#include"Game/Camera/State/CameraSuperState.h"
 #include"Game/Battle/BattleManager.h"
 #include"Engine/Input/InputManager.h"
 #include"Engine/Input/PadInputSource.h"
@@ -138,15 +139,34 @@ void GameScene::NormalUpdate()
 		//操作していいかをセットする
 		m_player1->SetCanControl(m_roundManager->CanControl());
 		m_player2->SetCanControl(m_roundManager->CanControl());
-		//プレイヤー更新
-		m_player1->Update();
-		m_player2->Update();
+		//プレイヤー更新(超必殺技の演出やヒットストップで止められている人はUpdateを呼ばないので、アニメも位置もそのまま止まる)
+		//(それぞれ動かす直前に調べるので、P1が出したフレームからP2はすぐ止まる)
+		//(止まっている間も入力だけは更新して、押したボタンを先行入力に残す)
+		if (m_battleManager->IsPaused(m_player1->GetPlayerID()))
+		{
+			m_player1->UpdateInput();
+		}
+		else
+		{
+			m_player1->Update();
+		}
+		if (m_battleManager->IsPaused(m_player2->GetPlayerID()))
+		{
+			m_player2->UpdateInput();
+		}
+		else
+		{
+			m_player2->Update();
+		}
 
 		//バトルマネージャー更新
 		m_battleManager->Update();
 
-		//ラウンドマネージャー更新
-		m_roundManager->Update(*m_player1, *m_player2);
+		//ラウンドマネージャー更新(演出中は制限時間を減らさない)
+		if (!m_battleManager->IsSuperPause())
+		{
+			m_roundManager->Update(*m_player1, *m_player2);
+		}
 	}
 	//イベントを確かめる
 	for (const auto& event : m_battleManager->GetBattleEvents())
@@ -155,6 +175,16 @@ void GameScene::NormalUpdate()
 		if (event.isShake)
 		{
 			m_camera->ShakeStart();
+		}
+
+		switch (event.type)
+		{
+		case BattleManager::BattleEventType::superStart:
+			//超必殺技を出した人をアップで映すカメラにする
+			m_camera->ChangeState(std::make_unique<CameraSuperState>(*m_camera, m_battleManager->GetPlayer(event.player)));
+			break;
+		default:
+			break;
 		}
 	}
 	//イベントをクリア

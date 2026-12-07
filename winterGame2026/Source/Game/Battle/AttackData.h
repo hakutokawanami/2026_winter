@@ -2,6 +2,7 @@
 #include"HitBox.h"
 #include"Engine/Input/Button.h"
 #include"AttackLevel.h"
+#include"Game/Common/MatchSetting.h"
 #include<string>
 #include<deque>
 
@@ -21,6 +22,22 @@ enum class HitReaction
 inline constexpr const wchar_t* kHitReactionLabels[] =
 {
 	L"のけぞり", L"吹き飛び", L"転倒"
+};
+
+/// <summary>
+/// のけぞりの大きさ(CSVには番号で書く)
+/// </summary>
+enum class HitSize
+{
+	light,	//0：小さくのけぞる
+	heavy,	//1：大きくのけぞる
+	count
+};
+
+//エディタに表示する名前
+inline constexpr const wchar_t* kHitSizeLabels[] =
+{
+	L"小", L"大"
 };
 
 /// <summary>
@@ -44,6 +61,14 @@ struct AttackData
 	HitReaction reaction = HitReaction::normal;
 	//段(上段・中段・下段。設定し忘れても困らないように中段にしておく)
 	AttackLevel level = AttackLevel::mid;
+	//当たったときに2人とも止まるフレーム(ヒットストップ)
+	int hitStop = 0;
+	//ヒットしたときに相手が下がる距離
+	float knockback = 27.0f;
+	//ガードされたときに相手が下がる距離
+	float guardKnockback = 0.0f;
+	//のけぞりの大きさ(のけぞるときのアニメーションを選ぶ)
+	HitSize hitSize = HitSize::light;
 };
 
 /// <summary>
@@ -87,6 +112,8 @@ struct AttackDef
 	int moveFrame = 0;
 	//移動する距離
 	float moveDistance = 0;
+	//技を出してから無敵が続くフレーム(0なら無敵なし。打撃も投げも当たらない)
+	int invincibleEnd = 0;
 
 	//技性能
 	AttackData data = {};
@@ -109,7 +136,8 @@ struct AttackDef
 };
 
 /// <summary>
-/// すべての技の情報をファイルから読み込んで持っておくクラス
+/// 1キャラ分の技の情報をファイルから読み込んで持っておくクラス
+/// (キャラの数だけあり、GetInstance(キャラ)で取り出す)
 /// </summary>
 class AttackTable
 {
@@ -119,18 +147,33 @@ private:
 	void operator=(const AttackTable&) = delete;
 
 public:
-	static AttackTable& GetInstance();
+	/// <summary>
+	/// キャラごとの技の表を取得する
+	/// </summary>
+	/// <param name="id">キャラ</param>
+	/// <returns></returns>
+	static AttackTable& GetInstance(CharacterID id);
+	/// <summary>
+	/// 全キャラの技の表をファイルから読み込む
+	/// </summary>
+	static void LoadAll();
 
 	/// <summary>
 	/// ファイルから技の情報を読み込む
 	/// </summary>
+	/// <param name="path">CSVのパス(Saveのときもこのパスに書き出す)</param>
 	/// <returns>読み込めた:true / ファイルが無い:false</returns>
-	bool Load();
+	bool Load(const std::string& path);
 	/// <summary>
-	/// 技の情報をファイルに書き出す
+	/// 技の情報を、読み込んだファイルに書き出す
 	/// </summary>
 	/// <returns>書き出せた:true / 失敗:false</returns>
 	bool Save()const;
+	/// <summary>
+	/// 読み込んだファイルのパス(エディタの表示用)
+	/// </summary>
+	/// <returns></returns>
+	const std::string& GetPath()const { return m_path; }
 
 	/// <summary>
 	/// 名前から技を探す
@@ -166,4 +209,6 @@ private:
 	//技の一覧
 	//(dequeは後ろに追加しても他の要素の場所が変わらないので、参照を持っていても安全)
 	std::deque<AttackDef>m_attacks;
+	//読み込んだファイルのパス
+	std::string m_path;
 };

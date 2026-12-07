@@ -18,7 +18,7 @@ void PlayerGetUpState::Enter()
 		break;
 
 	case GetUp::attack:
-		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get("GetUpAttack")));
+		m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, GetAttack("GetUpAttack")));
 		return;
 		break;
 	case GetUp::rollBack:

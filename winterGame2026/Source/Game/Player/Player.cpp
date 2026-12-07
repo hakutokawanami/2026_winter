@@ -179,15 +179,7 @@ void Player::Update()
 {
 	assert(m_state);
 
-	m_input->Update();
-
-	if (CanControl())
-	{
-		//先行入力用履歴更新
-		m_InputBuffer->Update(*m_input);
-		//コマンド入力履歴更新
-		m_commandInput->Update(m_input->GetStickDirection(), m_battleManager->IsOpponentOnRight(m_playerID));
-	}
+	UpdateInput();
 
 	m_state->Update();
 
@@ -473,6 +465,11 @@ bool Player::OnHit(const AttackData& attack)
 	}
 }
 
+bool Player::IsHittable() const
+{
+	return m_state->IsHittable();
+}
+
 bool Player::IsThrowable() const
 {
 	return m_state->IsThrowable();
@@ -500,18 +497,33 @@ bool Player::CanGuard(AttackLevel level) const
 	}
 }
 
-void Player::OnThrowHit(const AttackData& attack)
+void Player::OnThrowHit(const AttackData& attack, bool isBack)
 {
-	ChangeState(std::make_unique<PlayerThrowHitState>(*this, attack));
+	ChangeState(std::make_unique<PlayerThrowHitState>(*this, attack, isBack));
 	m_hitBoxes->EndThrowAttack();
 	return;
 }
 
-void Player::OnThrowSuccess(const AttackData& attack)
+void Player::OnThrowSuccess(const AttackData& attack, bool isBack)
 {
-	ChangeState(std::make_unique<PlayerThrowSuccessState>(*this, attack));
+	ChangeState(std::make_unique<PlayerThrowSuccessState>(*this, attack, isBack));
 	m_hitBoxes->EndThrowAttack();
 	return;
+}
+
+const AttackTable& Player::GetAttackTable() const
+{
+	return AttackTable::GetInstance(m_characterID);
+}
+
+bool Player::IsBackThrowing() const
+{
+	return m_state->IsBackThrowing();
+}
+
+const AttackData* Player::GetAttackData() const
+{
+	return m_state->GetAttackData();
 }
 
 void Player::OnThrowBreak(bool attacker)
@@ -591,6 +603,19 @@ void Player::CheckCanPush()
 	if (m_state->IsThrown())
 	{
 		m_hitBoxes->SetPushBoxActive(false);
+	}
+}
+
+void Player::UpdateInput()
+{
+	m_input->Update();
+
+	if (CanControl())
+	{
+		//先行入力用履歴更新
+		m_InputBuffer->Update(*m_input);
+		//コマンド入力履歴更新
+		m_commandInput->Update(m_input->GetStickDirection(), m_battleManager->IsOpponentOnRight(m_playerID));
 	}
 }
 

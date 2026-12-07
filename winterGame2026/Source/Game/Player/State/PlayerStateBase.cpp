@@ -96,6 +96,11 @@ bool PlayerStateBase::IsCommandInput(std::string_view command, int maxFrame) con
 	return m_player.GetCommandInput().IsInput(command, maxFrame);
 }
 
+const AttackDef& PlayerStateBase::GetAttack(const std::string& name) const
+{
+	return m_player.GetAttackTable().Get(name);
+}
+
 bool PlayerStateBase::TryCommandMove()
 {
 	// 技を出すかの処理
@@ -109,12 +114,14 @@ bool PlayerStateBase::TryCommandMove()
 			// 履歴を消す
 			m_player.GetCommandInput().Clear();
 			// 技を出す
-			m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get(attack)));
+			m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, GetAttack(attack)));
 			return true;
 		};
 
 	// 優先順位を決めて試していく
 	if (tryMove("236", 15, Button::Y, "RushPunch")) return true;
+	//前+X(3フレーム以内に前が入っていればX単体の技の代わりに出す。ガードされても有利な技)
+	if (tryMove("6", 3, Button::X, "Punch")) return true;
 
 	return false;
 }
@@ -126,12 +133,30 @@ bool PlayerStateBase::TrySuperAttack()
 		return false;
 	}
 
-	if(!IsBufferd(Button::R, kBufferFrame))
+	//236236の2回分を入れる時間(236+Yの15フレームの倍)
+	constexpr int kSuperCommandFrame = 30;
+
+	//どちらで出すかで技を変える
+	//・236236+Y … コマンドで出したのでダメージ大
+	//・R だけ    … 簡単に出せる代わりにダメージ小
+	//(236236+Y は 236+Y の突進より先に見ないと突進が出てしまうので、TryCommandMoveより前に呼ぶこと)
+	const char* attackName = nullptr;
+	if (IsCommandInput("236236", kSuperCommandFrame) && IsBufferd(Button::Y, kBufferFrame))
+	{
+		attackName = "SuperCommand";
+	}
+	else if (IsBufferd(Button::R, kBufferFrame))
+	{
+		attackName = "Super";
+	}
+	else
 	{
 		return false;
 	}
 
+	//コマンドの履歴を消す(残っていると、あとで236+Yの突進が暴発する)
+	m_player.GetCommandInput().Clear();
 	m_player.UseSuperAttack();
-	m_player.ChangeState(std::make_unique<PlayerSuperAttackState>(m_player));
+	m_player.ChangeState(std::make_unique<PlayerSuperAttackState>(m_player, GetAttack(attackName)));
 	return true;
 }

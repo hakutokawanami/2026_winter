@@ -8,8 +8,13 @@
 
 namespace
 {
-	//技の情報のファイル
-	constexpr const char* kAttackDataPath = "Data/Attack/AttackData.csv";
+	//キャラごとの技の情報のファイル(CharacterIDの順に並べる)
+	constexpr const char* kAttackDataPaths[] =
+	{
+		"Data/Attack/Character1.csv",
+		"Data/Attack/Character2.csv",
+	};
+	static_assert(std::size(kAttackDataPaths) == static_cast<size_t>(CharacterID::count), "キャラを増やしたらファイルも足すこと");
 	//1行に必要な項目数(cancelFrameまで)
 	//(nextButton以降は空欄だと行末のカンマごと読み飛ばされたり、古いファイルに無かったりするので、必須にはしない)
 	constexpr size_t kColumnCount = 19;
@@ -27,9 +32,27 @@ namespace
 	constexpr size_t kReactionColumn = 24;
 	//段の列番号
 	constexpr size_t kLevelColumn = 25;
+	//ヒットストップの列番号
+	constexpr size_t kHitStopColumn = 26;
+	//ヒットしたときに下がる距離の列番号
+	constexpr size_t kKnockbackColumn = 27;
+	//ガードされたときに下がる距離の列番号
+	constexpr size_t kGuardKnockbackColumn = 28;
+	//のけぞりの大きさの列番号(0:小 1:大)
+	constexpr size_t kHitSizeColumn = 29;
+	//無敵が続くフレームの列番号
+	constexpr size_t kInvincibleEndColumn = 30;
 	//ファイルの先頭に書く説明
 	constexpr const char* kHeader =
-		"# name,anim,animSpeed,blendTime,bone,length,radius,offsetY,startUp,active,recovery,damage,hitStun,guardStun,isThrow,takeDamageFrame,next,bufferFrame,cancelFrame,nextButton,endBone,moveStart,moveFrame,moveDistance,reaction,level";
+		"# name,anim,animSpeed,blendTime,bone,length,radius,offsetY,startUp,active,recovery,damage,hitStun,guardStun,isThrow,takeDamageFrame,next,bufferFrame,cancelFrame,nextButton,endBone,moveStart,moveFrame,moveDistance,reaction,level,hitStop,knockback,guardKnockback,hitSize,invincibleEnd";
+
+	/// <summary>
+	/// その列があって空欄でなければtrue(後から足した列は、古いファイルや空欄なら初期値のままにする)
+	/// </summary>
+	bool HasColumn(const std::vector<std::string>& items, size_t column)
+	{
+		return items.size() > column && !items[column].empty();
+	}
 
 	/// <summary>
 	/// UTF-8の文字列をワイド文字列に変換する
@@ -77,15 +100,30 @@ namespace
 	}
 }
 
-AttackTable& AttackTable::GetInstance()
+AttackTable& AttackTable::GetInstance(CharacterID id)
 {
-	static AttackTable instance;
-	return instance;
+	//キャラの数だけ表を持つ
+	static AttackTable instances[static_cast<size_t>(CharacterID::count)];
+	const size_t index = static_cast<size_t>(id);
+	assert(index < std::size(instances) && "キャラの番号がおかしいです");
+	return instances[index];
 }
 
-bool AttackTable::Load()
+void AttackTable::LoadAll()
 {
-	std::ifstream file(kAttackDataPath);
+	for (size_t i = 0; i < std::size(kAttackDataPaths); i++)
+	{
+		const bool isLoaded = GetInstance(static_cast<CharacterID>(i)).Load(kAttackDataPaths[i]);
+		assert(isLoaded && "技のファイルが読み込めません。Data/Attack を確認してください");
+	}
+}
+
+bool AttackTable::Load(const std::string& path)
+{
+	//ファイルが無くてもSaveで作れるように、パスは先に覚えておく
+	m_path = path;
+
+	std::ifstream file(path);
 	if (!file)
 	{
 		return false;
@@ -110,7 +148,7 @@ bool AttackTable::Load()
 		auto items = Split(line);
 		if (items.size() < kColumnCount)
 		{
-			assert(false && "AttackData.csvの項目が足りない行があります");
+			assert(false && "技のCSV(Data/Attack/CharacterN.csv)の項目が足りない行があります");
 			continue;
 		}
 
@@ -137,7 +175,7 @@ bool AttackTable::Load()
 		if (items.size() > kNextButtonColumn && !items[kNextButtonColumn].empty())
 		{
 			def.nextButton = FromName(items[kNextButtonColumn]);
-			assert(def.nextButton != Button::count && "AttackData.csvのnextButtonはA,B,X,Yのどれかにしてください");
+			assert(def.nextButton != Button::count && "技のCSV(Data/Attack/CharacterN.csv)のnextButtonはA,B,X,Yのどれかにしてください");
 		}
 		if (items.size() > kEndBoneColumn && !items[kEndBoneColumn].empty())
 		{
@@ -161,7 +199,7 @@ bool AttackTable::Load()
 		if (items.size() > kReactionColumn && !items[kReactionColumn].empty())
 		{
 			const int reaction = std::stoi(items[kReactionColumn]);
-			assert(0 <= reaction && reaction < static_cast<int>(HitReaction::count) && "AttackData.csvのreactionは0,1,2のどれかにしてください");
+			assert(0 <= reaction && reaction < static_cast<int>(HitReaction::count) && "技のCSV(Data/Attack/CharacterN.csv)のreactionは0,1,2のどれかにしてください");
 			if (0 <= reaction && reaction < static_cast<int>(HitReaction::count))
 			{
 				def.data.reaction = static_cast<HitReaction>(reaction);
@@ -171,12 +209,40 @@ bool AttackTable::Load()
 		if (items.size() > kLevelColumn && !items[kLevelColumn].empty())
 		{
 			def.data.level = ToAttackLevel(items[kLevelColumn]);
-			assert(def.data.level != AttackLevel::count && "AttackData.csvのlevelはhigh,mid,lowのどれかにしてください");
+			assert(def.data.level != AttackLevel::count && "技のCSV(Data/Attack/CharacterN.csv)のlevelはhigh,mid,lowのどれかにしてください");
 			//書き間違いのときは中段にしておく
 			if (def.data.level == AttackLevel::count)
 			{
 				def.data.level = AttackLevel::mid;
 			}
+		}
+		//ヒットストップ・ノックバック(列が無い古いファイルや空欄のときは初期値のまま)
+		if (HasColumn(items, kHitStopColumn))
+		{
+			def.data.hitStop = std::stoi(items[kHitStopColumn]);
+		}
+		if (HasColumn(items, kKnockbackColumn))
+		{
+			def.data.knockback = std::stof(items[kKnockbackColumn]);
+		}
+		if (HasColumn(items, kGuardKnockbackColumn))
+		{
+			def.data.guardKnockback = std::stof(items[kGuardKnockbackColumn]);
+		}
+		//のけぞりの大きさ(列が無い古いファイルや空欄のときは小)
+		if (HasColumn(items, kHitSizeColumn))
+		{
+			const int size = std::stoi(items[kHitSizeColumn]);
+			assert(0 <= size && size < static_cast<int>(HitSize::count) && "技のCSV(Data/Attack/CharacterN.csv)のhitSizeは0か1にしてください");
+			if (0 <= size && size < static_cast<int>(HitSize::count))
+			{
+				def.data.hitSize = static_cast<HitSize>(size);
+			}
+		}
+		//無敵(列が無い古いファイルや空欄のときは無敵なし)
+		if (HasColumn(items, kInvincibleEndColumn))
+		{
+			def.invincibleEnd = std::stoi(items[kInvincibleEndColumn]);
 		}
 		m_attacks.push_back(def);
 	}
@@ -186,9 +252,15 @@ bool AttackTable::Load()
 bool AttackTable::Save() const
 {
 	//フォルダが無ければ作る
-	std::filesystem::create_directories(std::filesystem::path(kAttackDataPath).parent_path());
+	//読み込んでいない表は書き出し先がわからない
+	if (m_path.empty())
+	{
+		return false;
+	}
 
-	std::ofstream file(kAttackDataPath);
+	std::filesystem::create_directories(std::filesystem::path(m_path).parent_path());
+
+	std::ofstream file(m_path);
 	if (!file)
 	{
 		return false;
@@ -198,7 +270,7 @@ bool AttackTable::Save() const
 	for (const auto& def : m_attacks)
 	{
 		char line[512];
-		snprintf(line, sizeof(line), "%s,%s,%.2f,%.0f,%s,%.1f,%.1f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%s,%d,%d,%s,%s,%d,%d,%.1f,%d,%s",
+		snprintf(line, sizeof(line), "%s,%s,%.2f,%.0f,%s,%.1f,%.1f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%s,%d,%d,%s,%s,%d,%d,%.1f,%d,%s,%d,%.1f,%.1f,%d,%d",
 			def.name.c_str(),
 			ToUtf8(def.animName).c_str(),
 			def.animSpeed,
@@ -224,7 +296,12 @@ bool AttackTable::Save() const
 			def.moveFrame,
 			def.moveDistance,
 			static_cast<int>(def.data.reaction),
-			ToName(def.data.level)
+			ToName(def.data.level),
+			def.data.hitStop,
+			def.data.knockback,
+			def.data.guardKnockback,
+			static_cast<int>(def.data.hitSize),
+			def.invincibleEnd
 			);
 		file << line << "\n";
 	}
@@ -240,7 +317,7 @@ const AttackDef& AttackTable::Get(const std::string& name) const
 			return def;
 		}
 	}
-	assert(false && "技が見つかりません。AttackData.csvを確認してください");
+	assert(false && "技が見つかりません。Data/Attack のキャラのCSVを確認してください");
 	//見つからなかったときは何もしない技を返す
 	static const AttackDef kEmpty = {};
 	return kEmpty;

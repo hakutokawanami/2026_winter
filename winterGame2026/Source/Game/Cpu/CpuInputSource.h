@@ -31,8 +31,12 @@ private:
 		forward,
 		back,
 		guard,
+		//しゃがみガードで待つ(相手の技を見ずに下段を読む)
+		crouchGuard,
 		attack,
-		combo
+		combo,
+		//236+Y(突進)のコマンドを入れる
+		rushCommand
 	};
 	/// <summary>
 	/// 次の行動を決める
@@ -65,12 +69,14 @@ private:
 	int m_actionTimer;
 	//コンボで連打するボタン
 	Button m_attackButton;
-	//反応するまでの残りフレーム
-	int m_reactionTimer;
+	//相手の攻撃に反応してガードするまでの残りフレーム(-1なら反応しない)
+	int m_guardReactionTimer;
+	//つかまれてから投げ抜けのボタンを押すまでの残りフレーム(-1なら押さない)
+	int m_throwBreakTimer;
 	//前のフレームに相手が攻撃していたか
 	bool m_wasOpponentAttacking;
-	//前のフレームに相手が投げ攻撃していたか
-	bool m_wasOpponentThrowing;
+	//前のフレームに自分がつかまれていたか
+	bool m_wasThrown;
 	//このフレームの入力
 	StickDirection m_stick;
 	std::array<bool, static_cast<size_t>(Button::count)>m_triggered;

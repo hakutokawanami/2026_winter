@@ -2,6 +2,7 @@
 #include "Game/Player/Player.h"
 #include"HitBoxSet.h"
 #include"AttackData.h"
+#include<algorithm>
 
 namespace
 {
@@ -49,6 +50,17 @@ void BattleManager::Update()
 	if(m_player1 == nullptr || m_player2 == nullptr)
 	{
 		return;
+	}
+
+	//超必殺技の演出で止める時間を減らす
+	if (m_pauseFrame > 0)
+	{
+		m_pauseFrame--;
+	}
+	//ヒットストップの時間を減らす
+	if (m_hitStopFrame > 0)
+	{
+		m_hitStopFrame--;
 	}
 	//ステージとの押し戻し
 	ClampToStage(*m_player1);
@@ -242,6 +254,11 @@ void BattleManager::ResolveHits(const std::vector<HitEvent>& hitEvents)
 	{
 		Player* defender = GetPlayer(event.defender);
 
+		if(!defender->IsHittable())
+		{
+			continue;
+		}
+
 		//上段はしゃがんでいる相手には当たらない(空振り)
 		//(攻撃の番号を記録する前に止めるので、持続中に立ち上がると当たる)
 		if (event.attack->level == AttackLevel::high && defender->IsCrouching())
@@ -253,6 +270,8 @@ void BattleManager::ResolveHits(const std::vector<HitEvent>& hitEvents)
 		defender->GetHitBoxes().SetLastReceivedAttackID(event.attackInstanceId);
 		//当たった処理
 		bool isShake = defender->OnHit(*event.attack);
+		//ヒットストップ(ガードでも止める。同じフレームに2つ当たったら長いほう)
+	//	m_hitStopFrame = (std::max)(m_hitStopFrame, event.attack->hitStop);
 		//イベントを保存
 		m_events.push_back(BattleEvent{.type = BattleEventType::hit, .isShake = isShake });
 	}
@@ -300,10 +319,12 @@ void BattleManager::ResolveThrowHits(const std::vector<ThrowHitEvent>& throwEven
 			m_player2->GetTransform().SetPosition(center + (dir * 100.0f));
 			m_player2->ApplyDxLibMatrix();
 
+			//後ろ投げかどうか(OnThrowSuccessでつかみのステートが消えるので、先に聞いておく)
+			const bool isBack = attacker->IsBackThrowing();
 			//投げる処理
-			attacker->OnThrowSuccess(*event.attack);
+			attacker->OnThrowSuccess(*event.attack, isBack);
 			//投げられる処理
-			defender->OnThrowHit(*event.attack);
+			defender->OnThrowHit(*event.attack, isBack);
 		}
 	}
 }

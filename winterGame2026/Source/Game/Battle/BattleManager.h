@@ -106,8 +106,25 @@ public:
 		//どのプレイヤーが起こしたか
 		PlayerID player = PlayerID::P1;
 		//カメラを揺らすかどうか
-		bool isShake;
+		bool isShake = false;
 	};
+	/// <summary>
+	/// 超必殺技の発動演出で、出した人以外の動きを止める
+	/// </summary>
+	/// <param name="user">超必殺技を出したプレイヤー(この人は止めない)</param>
+	/// <param name="frame">止めるフレーム数</param>
+	void StartSuperPause(PlayerID user, int frame) { m_pauseFrame = frame; m_pauseUser = user; }
+	/// <summary>
+	/// このプレイヤーは止められているか(超必殺技の発動演出・ヒットストップ)
+	/// </summary>
+	bool IsPaused(PlayerID id)const { return (m_pauseFrame > 0 && id != m_pauseUser) || m_hitStopFrame > 0; }
+	/// <summary>
+	/// 超必殺技の発動演出で止めている最中か
+	/// </summary>
+	bool IsSuperPause()const { return m_pauseFrame > 0; }
+
+	//イベントを積む(ステートから出来事を知らせるとき用)
+	void PushEvent(const BattleEvent& event) { m_events.push_back(event); }
 	//イベントのクリア
 	void ClearEvent() { m_events.clear(); }
 	//イベントを取得する
@@ -134,5 +151,11 @@ private:
 	int m_attackInstanceCounter = 0;
 	//このフレームに起こるイベント
 	std::vector<BattleEvent>m_events;
+	//超必殺技の演出で止める残りフレーム
+	int m_pauseFrame = 0;
+	//超必殺技を出したプレイヤー(この人は止めない)
+	PlayerID m_pauseUser = PlayerID::P1;
+	//ヒットストップで2人とも止める残りフレーム
+	int m_hitStopFrame = 0;
 };
 

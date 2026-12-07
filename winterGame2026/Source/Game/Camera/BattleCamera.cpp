@@ -37,6 +37,24 @@ void BattleCamera::Update()
 {
 	//ステートで行きたい位置と注視点を計算する
 	m_state->Update();
+
+	//演出が終わったら通常のカメラに戻す
+	if (m_state->IsFinished())
+	{
+		//ステートを変える前に聞いておく(ChangeStateで今のステートは消えるので)
+		const bool isCut = m_state->IsCutOnFinish();
+
+		ChangeState(std::make_unique<CameraBattleState>(*this));
+		//戻したフレームの行き先も通常のカメラで計算し直す
+		m_state->Update();
+
+		//パッと戻すステートなら、補間せずに通常の位置へ一気に動かす
+		if (isCut)
+		{
+			SetCameraPositionAndTarget();
+		}
+	}
+
 	ShakeUpdate();
 	LerpCamera();
 	Apply();

@@ -12,6 +12,7 @@ class BattleManager;
 class HitBoxSet;
 class InputBuffer;
 struct AttackData;
+class AttackTable;
 class IInputSource;
 class CommandInput;
 class Player : public GameObject
@@ -101,6 +102,10 @@ public:
 	void Init()override;
 	void End()override;
 	void Update()override;
+	/// <summary>
+	/// 入力だけ更新する(ヒットストップや超必殺技の演出で止まっている間も、押したボタンを先行入力に残すため)
+	/// </summary>
+	void UpdateInput();
 	void Draw()override;
 
 	/// <summary>
@@ -129,6 +134,16 @@ public:
 	/// </summary>
 	/// <returns></returns>
 	const PlayerID GetPlayerID()const { return m_playerID; }
+	/// <summary>
+	/// キャラの種類を取得する
+	/// </summary>
+	/// <returns></returns>
+	CharacterID GetCharacterID()const { return m_characterID; }
+	/// <summary>
+	/// 自分のキャラの技の表を取得する
+	/// </summary>
+	/// <returns></returns>
+	const AttackTable& GetAttackTable()const;
 
 	/// <summary>
 	/// ステートからバトルマネージャーを使うときに取得するための関数
@@ -170,6 +185,13 @@ public:
 	/// </summary>
 	/// <returns></returns>
 	bool IsDead()const { return m_hp <= 0; }
+
+	/// <summary>
+	/// 攻撃を食らう状態かどうか
+	/// </summary>
+	/// <returns></returns>
+	bool IsHittable()const;
+
 	/// <summary>
 	/// 投げられる状態かどうか
 	/// </summary>
@@ -190,12 +212,24 @@ public:
 	/// 投げられる処理
 	/// </summary>
 	/// <param name="attack"></param>
-	void OnThrowHit(const AttackData& attack);
+	/// <param name="isBack">後ろ投げかどうか</param>
+	void OnThrowHit(const AttackData& attack, bool isBack);
 	/// <summary>
 	/// 投げる処理
 	/// </summary>
 	/// <param name="attack"></param>
-	void OnThrowSuccess(const AttackData& attack);
+	/// <param name="isBack">後ろ投げかどうか</param>
+	void OnThrowSuccess(const AttackData& attack, bool isBack);
+	/// <summary>
+	/// 後ろ投げをしようとしているかどうか
+	/// </summary>
+	/// <returns></returns>
+	bool IsBackThrowing()const;
+	/// <summary>
+	/// 今出している技のデータ(技を出していなければnullptr)
+	/// </summary>
+	/// <returns></returns>
+	const AttackData* GetAttackData()const;
 	/// <summary>
 	/// 投げぬけ
 	/// </summary>

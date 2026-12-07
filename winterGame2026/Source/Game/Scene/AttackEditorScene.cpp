@@ -50,6 +50,10 @@ namespace
 	constexpr int kParamLineHeight = 17;
 	//項目のグループの間の隙間
 	constexpr int kParamGroupGap = 6;
+	//右上のパネルに出す最初の項目の番号(Param::hitStop。左の一覧は下のタイムラインまで埋まっているので分ける)
+	constexpr int kRightColumnStart = 26;
+	//右上のパネルの画面の右端からの余白
+	constexpr int kRightPanelMargin = 10;
 
 	//タイムラインの表示位置
 	constexpr int kTimelineX = 60;
@@ -107,6 +111,12 @@ namespace
 		L"踏み込みフレーム数",
 		L"踏み込み距離",
 		L"相手との距離(保存しない)",
+		//右上のパネル
+		L"ヒットストップ",
+		L"ヒット時に下がる距離",
+		L"ガード時に下がる距離",
+		L"のけぞりの大きさ",
+		L"無敵(出始めから)",
 	};
 
 	//攻撃判定を付けられるボーン
@@ -170,6 +180,11 @@ namespace
 	/// </summary>
 	int GetParamY(int index)
 	{
+		//右上のパネルの項目は、パネルの上から並べる
+		if (index >= kRightColumnStart)
+		{
+			return kParamY + (index - kRightColumnStart) * kParamLineHeight;
+		}
 		//アニメ / 攻撃判定 / 技性能 / コンボ / 踏み込み / ツール の6つに分ける
 		int gap = 0;
 		if (index >= 3) gap += kParamGroupGap;
@@ -232,7 +247,7 @@ AttackEditorScene::AttackEditorScene(SceneController& controller) :
 	m_slowCounter(0),
 	m_distance(kDefaultDistance),
 	m_isHit(false),
-	m_isDirty(false),
+	m_isDirty{},
 	m_messageTimer(0),
 	m_nameInputHandle(-1),
 	m_keyHoldFrame{},
@@ -357,7 +372,7 @@ void AttackEditorScene::UpdateNameInput()
 		return;
 	}
 
-	auto& table = AttackTable::GetInstance();
+	auto& table = GetTable();
 	if (table.Contains(name))
 	{
 		ShowMessage(L"同じ名前の技がすでにあります");
@@ -368,14 +383,14 @@ void AttackEditorScene::UpdateNameInput()
 	AttackDef def = Current();
 	def.name = name;
 	table.Add(def);
-	m_isDirty = true;
+	Dirty() = true;
 	SelectAttack(table.GetCount() - 1);
 	ShowMessage(L"技を追加しました(Ctrl+Sで保存)");
 }
 
 void AttackEditorScene::UpdateEdit()
 {
-	auto& table = AttackTable::GetInstance();
+	auto& table = GetTable();
 	const bool isCtrl = IsKeyPressed(KEY_INPUT_LCONTROL) || IsKeyPressed(KEY_INPUT_RCONTROL);
 	const bool isShift = IsKeyPressed(KEY_INPUT_LSHIFT) || IsKeyPressed(KEY_INPUT_RSHIFT);
 
@@ -387,8 +402,9 @@ void AttackEditorScene::UpdateEdit()
 		{
 			if (table.Save())
 			{
-				m_isDirty = false;
-				ShowMessage(L"保存しました: Data/Attack/AttackData.csv");
+				Dirty() = false;
+				const std::string& path = table.GetPath();
+				ShowMessage(L"保存しました: " + std::wstring(path.begin(), path.end()));
 			}
 			else
 			{
@@ -398,9 +414,9 @@ void AttackEditorScene::UpdateEdit()
 		//ファイルから読み直す(保存していない変更は消える)
 		if (IsKeyTriggered(KEY_INPUT_R))
 		{
-			if (table.Load())
+			if (table.Load(table.GetPath()))
 			{
-				m_isDirty = false;
+				Dirty() = false;
 				SelectAttack(m_attackIndex);
 				ShowMessage(L"ファイルから読み直しました");
 			}
@@ -633,7 +649,7 @@ void AttackEditorScene::ChangeParam(int dir, bool isFast)
 	case Param::next:
 	{
 		//「なし」と、自分以外の技を順番に切り替える
-		auto& table = AttackTable::GetInstance();
+		auto& table = GetTable();
 		std::vector<std::string> names = { "" };
 		for (size_t i = 0; i < table.GetCount(); i++)
 		{
@@ -674,13 +690,33 @@ void AttackEditorScene::ChangeParam(int dir, bool isFast)
 		PlacePlayers();
 		isAttackParam = false;
 		break;
+	case Param::hitStop:
+		def.data.hitStop = std::max(0, def.data.hitStop + dir * step);
+		break;
+	case Param::knockback:
+		def.data.knockback = std::max(0.0f, def.data.knockback + dir * floatStep);
+		break;
+	case Param::guardKnockback:
+		def.data.guardKnockback = std::max(0.0f, def.data.guardKnockback + dir * floatStep);
+		break;
+	case Param::hitSize:
+	{
+		//小→大→小…と順番に切り替える
+		constexpr int count = static_cast<int>(HitSize::count);
+		const int next = (static_cast<int>(def.data.hitSize) + dir + count) % count;
+		def.data.hitSize = static_cast<HitSize>(next);
+		break;
+	}
+	case Param::invincibleEnd:
+		def.invincibleEnd = std::max(0, def.invincibleEnd + dir * step);
+		break;
 	default:
 		break;
 	}
 
 	if (isAttackParam)
 	{
-		m_isDirty = true;
+		Dirty() = true;
 	}
 	//速度やボーンが変わるとグラフも変わるので作り直す
 	BuildReachCurve();
@@ -688,7 +724,7 @@ void AttackEditorScene::ChangeParam(int dir, bool isFast)
 
 void AttackEditorScene::SelectAttack(size_t index)
 {
-	auto& table = AttackTable::GetInstance();
+	auto& table = GetTable();
 	//技が一つも無いときは仮の技を作る
 	if (table.GetCount() == 0)
 	{
@@ -698,7 +734,7 @@ void AttackEditorScene::SelectAttack(size_t index)
 		def.bone = kBoneNames[0];
 		def.data = { 10, 3, 10, 10, 15, 8 };
 		table.Add(def);
-		m_isDirty = true;
+		Dirty() = true;
 	}
 
 	m_attackIndex = std::min(index, table.GetCount() - 1);
@@ -709,7 +745,27 @@ void AttackEditorScene::SelectAttack(size_t index)
 void AttackEditorScene::SwapPlayers()
 {
 	m_attacker->GetHitBoxes().EndAttack();
+	//入れ替えると編集する表(キャラ)も変わるので、同じ名前の技を選び直すために名前を覚えておく
+	const std::string name = Current().name;
+	const bool wasDirty = Dirty();
 	std::swap(m_attacker, m_dummy);
+
+	//新しい表で同じ名前の技を探す(無ければ最初の技)
+	auto& table = GetTable();
+	m_attackIndex = 0;
+	for (size_t i = 0; i < table.GetCount(); i++)
+	{
+		if (table.GetAt(i).name == name)
+		{
+			m_attackIndex = i;
+			break;
+		}
+	}
+	//前のキャラの変更は表に残っている(もう一度入れ替えてCtrl+Sで保存できる)
+	if (wasDirty)
+	{
+		ShowMessage(L"入れ替える前のキャラの変更は保存されていません(Tで戻してCtrl+S)");
+	}
 
 	//相手になった方は待機の最初のポーズで止める
 	auto& dummyAnim = m_dummy->GetAnimationController();
@@ -855,12 +911,17 @@ void AttackEditorScene::ShowMessage(const std::wstring& message)
 
 AttackDef& AttackEditorScene::Current()
 {
-	return AttackTable::GetInstance().GetAt(m_attackIndex);
+	return GetTable().GetAt(m_attackIndex);
 }
 
 const AttackDef& AttackEditorScene::Current() const
 {
-	return AttackTable::GetInstance().GetAt(m_attackIndex);
+	return GetTable().GetAt(m_attackIndex);
+}
+
+AttackTable& AttackEditorScene::GetTable() const
+{
+	return AttackTable::GetInstance(m_attacker->GetCharacterID());
 }
 
 void AttackEditorScene::Draw()
@@ -908,23 +969,35 @@ void AttackEditorScene::Draw()
 
 void AttackEditorScene::DrawParams()
 {
-	auto& table = AttackTable::GetInstance();
+	auto& table = GetTable();
 	const AttackDef& def = Current();
-	const int panelBottom = GetParamY(static_cast<int>(Param::count)) + 50;
+	static_assert(kRightColumnStart == static_cast<int>(Param::hitStop), "右上のパネルの最初の項目がずれています");
+	const auto& wsize = Application::GetInstance().GetWindowSize();
+	//左の一覧の下端(右上のパネルの項目は含めない)
+	const int panelBottom = GetParamY(kRightColumnStart) + 50;
+	//右上のパネルの位置
+	const int rightPanelX = wsize.w - kPanelWidth - kRightPanelMargin;
+	const int rightPanelBottom = GetParamY(static_cast<int>(Param::count)) + 6;
+	//項目がどちらのパネルにあるかで、左端をずらす量
+	auto offsetX = [&](int index) { return index >= kRightColumnStart ? rightPanelX - kPanelX : 0; };
 
 	//背景
 	SetDrawBlendMode(DX_BLENDMODE_ALPHA, 170);
 	DrawBox(kPanelX, kPanelY, kPanelX + kPanelWidth, panelBottom, 0x000000, true);
+	DrawBox(rightPanelX, kPanelY, rightPanelX + kPanelWidth, rightPanelBottom, 0x000000, true);
 	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
 
-	DrawString(kParamX, 18, L"攻撃エディタ", 0xffffff);
+	//どのキャラの表を編集しているか(Tで攻撃側を入れ替えると切り替わる)
+	const bool isCharacter1 = m_attacker->GetCharacterID() == CharacterID::character1;
+	DrawFormatString(kParamX, 18, 0xffffff, L"攻撃エディタ  [%s]  T:キャラ切替", isCharacter1 ? L"キャラ1" : L"キャラ2");
+	DrawString(rightPanelX + (kParamX - kPanelX), 18, L"当たったとき", 0xffffff);
 	//技の名前(コード側で使う名前なので半角英数字)
 	std::wstring name(def.name.begin(), def.name.end());
 	DrawFormatString(kParamX, 42, 0xffff00, L"Q <  %s  (%d/%d)%s  > E",
 		name.c_str(),
 		static_cast<int>(m_attackIndex + 1),
 		static_cast<int>(table.GetCount()),
-		m_isDirty ? L" *未保存" : L"");
+		Dirty() ? L" *未保存" : L"");
 
 	for (int i = 0; i < static_cast<int>(Param::count); i++)
 	{
@@ -971,24 +1044,30 @@ void AttackEditorScene::DrawParams()
 		case Param::moveFrame:		swprintf_s(value, L"%dF%s", def.moveFrame, def.moveFrame <= 0 ? L" (移動しない)" : L"");	break;
 		case Param::moveDistance:	swprintf_s(value, L"%.0f", def.moveDistance);	break;
 		case Param::distance:	swprintf_s(value, L"%.0f", m_distance);	break;
+		case Param::hitStop:	swprintf_s(value, L"%dF", def.data.hitStop);	break;
+		case Param::knockback:	swprintf_s(value, L"%.0f", def.data.knockback);	break;
+		case Param::guardKnockback:	swprintf_s(value, L"%.0f", def.data.guardKnockback);	break;
+		case Param::hitSize:	swprintf_s(value, L"%s", kHitSizeLabels[static_cast<size_t>(def.data.hitSize)]);	break;
+		case Param::invincibleEnd:	swprintf_s(value, L"%dF%s", def.invincibleEnd, def.invincibleEnd <= 0 ? L" (なし)" : L"");	break;
 		default:	break;
 		}
 
 		const int y = GetParamY(i);
+		const int x = offsetX(i);
 		const bool isSelected = (i == m_paramIndex);
 		if (isSelected)
 		{
-			DrawBox(kPanelX + 4, y - 2, kPanelX + kPanelWidth - 4, y + kParamLineHeight - 4, 0x505020, true);
+			DrawBox(x + kPanelX + 4, y - 2, x + kPanelX + kPanelWidth - 4, y + kParamLineHeight - 4, 0x505020, true);
 		}
 		const unsigned int color = isSelected ? 0xffff00 : 0xffffff;
-		DrawString(kParamX, y, kParamNames[i], color);
-		DrawFormatString(kParamValueX, y, color, L"%s %s", isSelected ? L"<" : L" ", value);
+		DrawString(x + kParamX, y, kParamNames[i], color);
+		DrawFormatString(x + kParamValueX, y, color, L"%s %s", isSelected ? L"<" : L" ", value);
 	}
 
 	//全体フレームとアニメーションの長さを比べてアドバイスを出す
 	const int total = def.GetTotalFrame();
 	const int animEnd = GetAnimEndFrame();
-	int y = GetParamY(static_cast<int>(Param::count)) + 4;
+	int y = GetParamY(kRightColumnStart) + 4;
 	DrawFormatString(kParamX, y, 0xffffff, L"全体 %dF / アニメ終了 %dF", total, animEnd);
 	y += 20;
 	if (animEnd > total + 5)

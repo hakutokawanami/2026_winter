@@ -6,6 +6,8 @@ namespace
 {
 	//アニメーションのブレンドにかけるフレーム数
 	constexpr float kGuardHitBlendTime = 10.0f;
+	//ガードで押されるフレーム数
+	constexpr int kKnockbackFrame = 8;
 }
 
 PlayerGuardHitState::PlayerGuardHitState(Player& player, const AttackData& attack, bool isCrouch):
@@ -34,6 +36,15 @@ void PlayerGuardHitState::Enter()
 void PlayerGuardHitState::Update()
 {
 	m_frame++;
+
+	//最初の数フレームだけ、だんだん遅くしながら押される(強い技ほど大きく押す)
+	if (m_frame <= kKnockbackFrame)
+	{
+		const float rate = 1.0f - static_cast<float>(m_frame - 1) / kKnockbackFrame;
+		//最初の速さ(rateの合計は(kKnockbackFrame+1)/2なので、合計でちょうどguardKnockbackだけ下がる)
+		const float startSpeed = m_attack.guardKnockback * 2.0f / (kKnockbackFrame + 1);
+		m_player.GetTransform().Translate(m_knockbackDir * (startSpeed * rate));
+	}
 
 	if(m_frame >= m_attack.guardStun)
 	{

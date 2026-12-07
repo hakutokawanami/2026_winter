@@ -2,6 +2,8 @@
 #include "SceneBase.h"
 #include "Game/Battle/BattleCollision.h"
 #include "Engine/Math/Vector3.h"
+#include "Game/Common/MatchSetting.h"
+#include "Game/Player/Player.h"
 #include<memory>
 #include<vector>
 #include<string>
@@ -55,6 +57,12 @@ private:
 		moveFrame,
 		moveDistance,
 		distance,
+		//ここから下は右上のパネルに出す(当たったとき)
+		hitStop,
+		knockback,
+		guardKnockback,
+		hitSize,
+		invincibleEnd,
 		count
 	};
 
@@ -146,6 +154,15 @@ private:
 	/// </summary>
 	AttackDef& Current();
 	const AttackDef& Current()const;
+	/// <summary>
+	/// 編集中の技の表(攻撃側のキャラの表。Tで攻撃側を入れ替えると、もう一人のキャラの表になる)
+	/// </summary>
+	AttackTable& GetTable()const;
+	/// <summary>
+	/// 編集中のキャラの表に、保存していない変更があるかどうか
+	/// </summary>
+	bool& Dirty() { return m_isDirty[static_cast<size_t>(m_attacker->GetCharacterID())]; }
+	bool Dirty()const { return m_isDirty[static_cast<size_t>(m_attacker->GetCharacterID())]; }
 
 	/// <summary>
 	/// 項目の一覧の描画
@@ -193,8 +210,8 @@ private:
 	float m_distance;
 	//攻撃が当たっているかどうか
 	bool m_isHit;
-	//保存していない変更があるかどうか
-	bool m_isDirty;
+	//保存していない変更があるかどうか(キャラの表ごと。Dirty()で今の攻撃側の分を使う)
+	std::array<bool, static_cast<size_t>(CharacterID::count)> m_isDirty;
 	//攻撃判定のボーンの伸び(フレームごと)
 	std::vector<float>m_reachCurve;
 

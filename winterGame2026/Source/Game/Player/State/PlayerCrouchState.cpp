@@ -44,7 +44,7 @@ void PlayerCrouchState::Update()
 	{
 		if (IsBufferd(button, kBufferFrame))
 		{
-			m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, AttackTable::GetInstance().Get(name)));
+			m_player.ChangeState(std::make_unique<PlayerAttackState>(m_player, GetAttack(name)));
 			return;
 		}
 	}

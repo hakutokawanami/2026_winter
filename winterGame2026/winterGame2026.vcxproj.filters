@@ -356,6 +356,9 @@
     <ClInclude Include="Source\Game\Battle\AttackLevel.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Game\Battle\SuperAttackSetting.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Game\Player\State\PlayerThrowSuccessState.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>

@@ -16,7 +16,9 @@ enum class GameMode
 enum class CharacterID
 {
 	character1,
-	character2
+	character2,
+	//キャラの数(キャラごとに何かを持つ配列の大きさに使う)
+	count
 };
 
 /// <summary>

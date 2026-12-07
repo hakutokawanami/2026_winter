@@ -11,7 +11,8 @@ namespace
 PlayerGrabState::PlayerGrabState(Player& player, const AttackDef& attack):
 	PlayerStateBase(player),
 	m_attack(attack),
-	m_frame(0)
+	m_frame(0),
+	m_isBackThrow(false)
 {
 }
 
@@ -30,6 +31,14 @@ void PlayerGrabState::Update()
 	
 	const AttackData& data = m_attack.data;
 	auto& hitBoxes = m_player.GetHitBoxes();
+
+	//つかみの判定が出るまでに後ろ(4か1)が入っていたら後ろ投げにする
+	//(XとAを押す前から後ろに歩いていても、押したあとに入れても後ろ投げになる)
+	if (m_frame <= data.startUp && IsBackInput())
+	{
+		m_isBackThrow = true;
+	}
+
 	//発生フレームになったら攻撃判定を出す
 	if (m_frame == data.startUp)
 	{
