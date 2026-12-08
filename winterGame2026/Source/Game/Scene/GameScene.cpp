@@ -170,6 +170,7 @@ void GameScene::NormalUpdate()
 			m_roundManager->Update(*m_player1, *m_player2);
 		}
 	}
+
 	//イベントを確かめる
 	for (const auto& event : m_battleManager->GetBattleEvents())
 	{
