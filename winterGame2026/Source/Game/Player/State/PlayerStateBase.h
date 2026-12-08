@@ -88,6 +88,12 @@ public:
 	/// <returns></returns>
 	virtual bool IsSuperAttacking()const { return false; }
 	/// <summary>
+	/// 超必殺技が当たったあとの演出の何フレーム目か(演出中でなければ-1)
+	/// (出した側も当たった側も同じ数字を返す。カメラはこれを見てカットを切り替える)
+	/// </summary>
+	/// <returns></returns>
+	virtual int GetSuperCinematicFrame()const { return -1; }
+	/// <summary>
 	/// 後ろ投げをしようとしているかどうか(つかみの途中で後ろが入っていたらtrue)
 	/// </summary>
 	/// <returns></returns>

@@ -7,6 +7,7 @@
 #include"Game/Common/PlayerID.h"
 #include"Game/Camera/BattleCamera.h"
 #include"Game/Camera/State/CameraSuperState.h"
+#include"Game/Camera/State/CameraSuperHitState.h"
 #include"Game/Battle/BattleManager.h"
 #include"Engine/Input/InputManager.h"
 #include"Engine/Input/PadInputSource.h"
@@ -163,7 +164,8 @@ void GameScene::NormalUpdate()
 		m_battleManager->Update();
 
 		//ラウンドマネージャー更新(演出中は制限時間を減らさない)
-		if (!m_battleManager->IsSuperPause())
+		//(当たったあとの演出中はKOの判定も待つ。最後の一撃で体力が0になっても、演出を最後まで見せてからKOにする)
+		if (!m_battleManager->IsSuperPause() && !m_battleManager->IsSuperCinematic())
 		{
 			m_roundManager->Update(*m_player1, *m_player2);
 		}
@@ -182,6 +184,12 @@ void GameScene::NormalUpdate()
 		case BattleManager::BattleEventType::superStart:
 			//超必殺技を出した人をアップで映すカメラにする
 			m_camera->ChangeState(std::make_unique<CameraSuperState>(*m_camera, m_battleManager->GetPlayer(event.player)));
+			break;
+		case BattleManager::BattleEventType::superHit:
+			//超必殺技が当たったら、攻撃ごとに切り替わる演出のカメラにする
+			m_camera->ChangeState(std::make_unique<CameraSuperHitState>(*m_camera,
+				m_battleManager->GetPlayer(event.player),
+				m_battleManager->GetOpponentPlayer(event.player)));
 			break;
 		default:
 			break;

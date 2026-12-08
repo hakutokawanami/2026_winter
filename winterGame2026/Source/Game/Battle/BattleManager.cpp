@@ -2,6 +2,7 @@
 #include "Game/Player/Player.h"
 #include"HitBoxSet.h"
 #include"AttackData.h"
+#include"Game/Common/SuperCinematic.h"
 #include<algorithm>
 
 namespace
@@ -268,6 +269,23 @@ void BattleManager::ResolveHits(const std::vector<HitEvent>& hitEvents)
 
 		//最後に受けた攻撃の番号を記録
 		defender->GetHitBoxes().SetLastReceivedAttackID(event.attackInstanceId);
+
+		//超必殺技がガードされずに当たったら、普通の当たり方ではなく演出に入る
+		//(ガードできるかは、ステートが変わる前に聞いておく)
+		Player* attacker = GetPlayer(event.attacker);
+		if (attacker->IsSuperAttacking() && !defender->CanGuard(event.attack->level))
+		{
+			//2人を、演出のアニメが作られた距離に置き直す
+			AlignPlayers(SuperCinematic::kDistance);
+			//超必殺技のダメージは、ステートが変わる前に読んでおく(演出の中で分けて受ける)
+			const AttackData& attack = *event.attack;
+			attacker->OnSuperHitSuccess();
+			defender->OnSuperHit(attack);
+			//カメラを演出用に切り替えるイベント
+			m_events.push_back(BattleEvent{ .type = BattleEventType::superHit, .player = event.attacker });
+			continue;
+		}
+
 		//当たった処理
 		bool isShake = defender->OnHit(*event.attack);
 		//ヒットストップ(ガードでも止める。同じフレームに2つ当たったら長いほう)
@@ -312,12 +330,7 @@ void BattleManager::ResolveThrowHits(const std::vector<ThrowHitEvent>& throwEven
 		if (defender->IsThrowable())
 		{
 			//投げの際にプレイヤー同士の距離を調整する
-			Vector3 center = m_player1->GetBattleManager()->GetCenterPosition();
-			Vector3 dir = m_player1->GetBattleManager()->GetOpponentDirection(m_player1->GetPlayerID());
-			m_player1->GetTransform().SetPosition(center - (dir * 100.0f));
-			m_player1->ApplyDxLibMatrix();
-			m_player2->GetTransform().SetPosition(center + (dir * 100.0f));
-			m_player2->ApplyDxLibMatrix();
+			AlignPlayers(200.0f);
 
 			//後ろ投げかどうか(OnThrowSuccessでつかみのステートが消えるので、先に聞いておく)
 			const bool isBack = attacker->IsBackThrowing();
@@ -327,6 +340,26 @@ void BattleManager::ResolveThrowHits(const std::vector<ThrowHitEvent>& throwEven
 			defender->OnThrowHit(*event.attack, isBack);
 		}
 	}
+}
+
+bool BattleManager::IsSuperCinematic() const
+{
+	if (m_player1 == nullptr || m_player2 == nullptr)
+	{
+		return false;
+	}
+	return m_player1->IsSuperCinematic() || m_player2->IsSuperCinematic();
+}
+
+void BattleManager::AlignPlayers(float distance)
+{
+	//今の真ん中と向きは変えずに、距離だけそろえる
+	const Vector3 center = GetCenterPosition();
+	const Vector3 dir = GetOpponentDirection(m_player1->GetPlayerID());
+	m_player1->GetTransform().SetPosition(center - (dir * (distance * 0.5f)));
+	m_player1->ApplyDxLibMatrix();
+	m_player2->GetTransform().SetPosition(center + (dir * (distance * 0.5f)));
+	m_player2->ApplyDxLibMatrix();
 }
 
 Vector3 BattleManager::ClampToStage(Player& player)

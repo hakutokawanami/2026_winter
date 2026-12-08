@@ -16,6 +16,8 @@
 #include"State/PlayerDeadState.h"
 #include"State/PlayerKnockbackState.h"
 #include"State/PlayerTripState.h"
+#include"State/PlayerSuperCinematicState.h"
+#include"State/PlayerSuperVictimState.h"
 #include"Game/Battle/BattleManager.h"
 #include"Game/Battle/HitBoxSet.h"
 #include"Game/Battle/AttackData.h"
@@ -231,6 +233,10 @@ void Player::Update()
 	}
 
 	ApplyDxLibMatrix();
+	if (CheckHitKey(KEY_INPUT_1))
+	{
+		m_hp = kMaxHp * kSuperAttackHpRate;
+	}
 
 #ifdef _DEBUG
 	
@@ -511,6 +517,21 @@ void Player::OnThrowSuccess(const AttackData& attack, bool isBack)
 	return;
 }
 
+void Player::OnSuperHitSuccess()
+{
+	ChangeState(std::make_unique<PlayerSuperCinematicState>(*this));
+}
+
+void Player::OnSuperHit(const AttackData& attack)
+{
+	ChangeState(std::make_unique<PlayerSuperVictimState>(*this, attack.damage));
+}
+
+int Player::GetSuperCinematicFrame() const
+{
+	return m_state->GetSuperCinematicFrame();
+}
+
 const AttackTable& Player::GetAttackTable() const
 {
 	return AttackTable::GetInstance(m_characterID);
@@ -550,6 +571,12 @@ void Player::TakeDamage(const AttackData& attack)
 	{
 		m_hp = 0;
 	}
+}
+
+void Player::ReduceHp(int damage, int minHp)
+{
+	//もともとminHpより少ないときは、それ以上減らさない(増やしもしない)
+	m_hp = (std::max)(m_hp - damage, (std::min)(minHp, m_hp));
 }
 
 void Player::RoundReset()
@@ -596,6 +623,11 @@ bool Player::IsAttacking() const
 	return m_state->IsAttacking();
 }
 
+bool Player::IsSuperAttacking() const
+{
+	return m_state->IsSuperAttacking();
+}
+
 bool Player::IsThrowing() const
 {
 	return m_state->IsThrowing();
@@ -605,7 +637,8 @@ void Player::CheckCanPush()
 {
 	m_hitBoxes->SetPushBoxActive(true);
 
-	if (m_state->IsThrown())
+	//投げられている間と、超必殺技の演出中は押し合わない(2人の位置はアニメで決める)
+	if (m_state->IsThrown() || m_state->GetSuperCinematicFrame() >= 0)
 	{
 		m_hitBoxes->SetPushBoxActive(false);
 	}

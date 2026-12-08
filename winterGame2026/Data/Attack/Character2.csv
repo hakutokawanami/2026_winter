@@ -17,5 +17,5 @@ CrouchKick,Armature|CrouchKick01,1.00,3,mixamorig:RightToeBase,0.0,35.0,0.0,11,1
 LowSweep,Armature|CrouchKick02,1.00,4,mixamorig:RightToeBase,0.0,35.0,0.0,10,18,21,90,40,12,0,0,,0,0,,mixamorig:RightUpLeg,0,0,0.0,2,low,10,40.0,15.0,1,0
 RisingUpper,Armature|RisingUpper,1.00,4,mixamorig:RightHand,0.0,35.0,0.0,15,7,39,80,40,20,0,0,,0,0,,mixamorig:RightArm,0,0,0.0,1,mid,8,40.0,15.0,1,0
 RisingKick,Armature|RisingKick,1.00,4,mixamorig:RightToeBase,0.0,35.0,0.0,15,5,48,90,40,20,0,0,,0,0,,mixamorig:RightUpLeg,0,0,0.0,1,mid,10,40.0,15.0,1,0
-Super,Armature|RushPunch,0.80,8,mixamorig:RightHand,0.0,80.0,0.0,15,9,48,300,30,30,0,0,,0,0,,mixamorig:RightArm,2,20,400.0,1,mid,14,40.0,30.0,0,0
+Super,Armature|RushPunch,0.50,8,mixamorig:RightHand,0.0,80.0,0.0,15,9,35,300,30,60,0,0,,0,0,,mixamorig:RightArm,2,20,400.0,1,mid,14,40.0,30.0,0,0
 SuperCommand,Armature|RushPunch,0.80,8,mixamorig:RightHand,0.0,80.0,0.0,15,9,48,400,30,30,0,0,,0,0,,mixamorig:RightArm,2,20,400.0,1,mid,14,40.0,30.0,0,0

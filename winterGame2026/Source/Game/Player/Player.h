@@ -221,6 +221,23 @@ public:
 	/// <param name="isBack">後ろ投げかどうか</param>
 	void OnThrowSuccess(const AttackData& attack, bool isBack);
 	/// <summary>
+	/// 超必殺技を当てた処理(当てたあとの演出に入る)
+	/// </summary>
+	void OnSuperHitSuccess();
+	/// <summary>
+	/// 超必殺技を受けた処理(受けたあとの演出に入る)
+	/// </summary>
+	/// <param name="attack">受けた超必殺技(演出の中で、このダメージを分けて受ける)</param>
+	void OnSuperHit(const AttackData& attack);
+	/// <summary>
+	/// 超必殺技が当たったあとの演出の何フレーム目か(演出中でなければ-1)
+	/// </summary>
+	int GetSuperCinematicFrame()const;
+	/// <summary>
+	/// 超必殺技が当たったあとの演出中かどうか
+	/// </summary>
+	bool IsSuperCinematic()const { return GetSuperCinematicFrame() >= 0; }
+	/// <summary>
 	/// 後ろ投げをしようとしているかどうか
 	/// </summary>
 	/// <returns></returns>
@@ -248,6 +265,13 @@ public:
 	/// </summary>
 	/// <param name="attack"></param>
 	void TakeDamage(const AttackData& attack);
+	/// <summary>
+	/// 体力を減らす(最低でもminHpは残す)
+	/// (超必殺技の演出で、途中の当たりではKOにしないために使う)
+	/// </summary>
+	/// <param name="damage">減らす量</param>
+	/// <param name="minHp">これより下には減らさない</param>
+	void ReduceHp(int damage, int minHp);
 	/// <summary>
 	/// ラウンド開始時の処理
 	/// </summary>
@@ -282,6 +306,10 @@ public:
 	/// </summary>
 	/// <returns></returns>
 	bool IsAttacking()const;
+	/// <summary>
+	/// 超必殺技を打っているかどうか
+	/// </summary>
+	bool IsSuperAttacking()const;
 	/// <summary>
 	/// 投げ攻撃中かどうか
 	/// </summary>

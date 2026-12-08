@@ -122,6 +122,10 @@ public:
 	/// 超必殺技の発動演出で止めている最中か
 	/// </summary>
 	bool IsSuperPause()const { return m_pauseFrame > 0; }
+	/// <summary>
+	/// 超必殺技が当たったあとの演出中か(どちらかのプレイヤーが演出中ならtrue)
+	/// </summary>
+	bool IsSuperCinematic()const;
 
 	//イベントを積む(ステートから出来事を知らせるとき用)
 	void PushEvent(const BattleEvent& event) { m_events.push_back(event); }
@@ -136,6 +140,11 @@ private:
 	/// <param name="player"></param>
 	/// <returns>戻した量</returns>
 	Vector3 ClampToStage(Player& player);
+	/// <summary>
+	/// 2人を今の真ん中から同じ距離に置き直す(投げや演出で、アニメの位置を合わせるため)
+	/// </summary>
+	/// <param name="distance">2人の間の距離</param>
+	void AlignPlayers(float distance);
 
 	Player* m_player1;
 	Player* m_player2;
