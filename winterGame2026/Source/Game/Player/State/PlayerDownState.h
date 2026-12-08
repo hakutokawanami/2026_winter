@@ -12,6 +12,7 @@ public:
 	bool IsHittable()const override { return false; }
 	bool IsThrowable()const override { return false; }
 	bool IsRotationLocked()const override { return true; }
+	bool IsDown()const override { return true; }
 
 private:
 	int m_frame = 0;

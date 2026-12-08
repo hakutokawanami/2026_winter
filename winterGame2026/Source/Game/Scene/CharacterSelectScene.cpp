@@ -24,6 +24,18 @@ namespace
 	};
 	//キャラクターの数
 	constexpr int kCharacterCount = static_cast<int>(std::size(kCharacterItems));
+
+	//CPUの難易度の名前(CpuLevelの並びと同じ順番)
+	constexpr const wchar_t* kCpuLevelNames[] =
+	{
+		L"よわい",
+		L"ふつう",
+		L"つよい"
+	};
+	static_assert(std::size(kCpuLevelNames) == static_cast<size_t>(CpuLevel::count),
+		"kCpuLevelNamesの数をCpuLevelの数とそろえてください");
+	//難易度の数
+	constexpr int kCpuLevelCount = static_cast<int>(CpuLevel::count);
 }
 
 CharacterSelectScene::CharacterSelectScene(SceneController& controller, const MatchSetting& matchSetting) :
@@ -152,6 +164,21 @@ void CharacterSelectScene::NormalUpdate()
 {
 	auto& input = InputManager::GetInstance();
 	input.Update();
+
+	//CPU戦なら、上下でCPUの難易度を変える(キャラの選択は左右なのでぶつからない)
+	if (m_matchSetting.gameMode == GameMode::vsCpu)
+	{
+		int level = static_cast<int>(m_matchSetting.cpuLevel);
+		if (input.IsTriggered("up"))
+		{
+			level = (level + 1) % kCpuLevelCount;
+		}
+		if (input.IsTriggered("down"))
+		{
+			level = (level + kCpuLevelCount - 1) % kCpuLevelCount;
+		}
+		m_matchSetting.cpuLevel = static_cast<CpuLevel>(level);
+	}
 
 	//どちらも選択済みだったら
 	if (m_selectors[0].isDecided && m_selectors[1].isDecided)
@@ -319,8 +346,25 @@ void CharacterSelectScene::NormalDraw()
 		}
 	}
 
+	//CPU戦なら、CPU側の情報の下に難易度を出す
+	if (m_matchSetting.gameMode == GameMode::vsCpu)
+	{
+		int centerX = static_cast<int>(wsize.w * kInfoXRate[1]);
+		int y = static_cast<int>(wsize.h * kInfoRate) + kInfoLineSpace * 3;
+		wchar_t text[64];
+		swprintf_s(text, L"難易度：%s", kCpuLevelNames[static_cast<int>(m_matchSetting.cpuLevel)]);
+		drawCenterString(centerX, y, text, kDecidedColor);
+	}
+
 	//操作説明
-	drawCenterString(wsize.w / 2, wsize.h - 60, L"←→：選択　A：決定　B：キャンセル／戻る", 0xffffff);
+	if (m_matchSetting.gameMode == GameMode::vsCpu)
+	{
+		drawCenterString(wsize.w / 2, wsize.h - 60, L"←→：選択　↑↓：難易度　A：決定　B：キャンセル／戻る", 0xffffff);
+	}
+	else
+	{
+		drawCenterString(wsize.w / 2, wsize.h - 60, L"←→：選択　A：決定　B：キャンセル／戻る", 0xffffff);
+	}
 }
 
 void CharacterSelectScene::FadeDraw()

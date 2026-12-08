@@ -538,6 +538,11 @@ bool Player::IsThrown() const
 	return m_state->IsThrown();
 }
 
+bool Player::IsDown() const
+{
+	return m_state->IsDown();
+}
+
 void Player::TakeDamage(const AttackData& attack)
 {
 	m_hp -= attack.damage;

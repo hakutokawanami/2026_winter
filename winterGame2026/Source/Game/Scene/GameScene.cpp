@@ -68,7 +68,7 @@ GameScene::GameScene(SceneController& controller, const MatchSetting& matchSetti
 	else if (matchSetting.gameMode == GameMode::vsCpu)
 	{
 		m_player1->SetInputSource(std::make_unique<PadInputSource>(m_player1->GetPlayerID()));
-		m_player2->SetInputSource(std::make_unique<CpuInputSource>(*m_player2));
+		m_player2->SetInputSource(std::make_unique<CpuInputSource>(*m_player2, matchSetting.cpuLevel));
 	}
 	else if (matchSetting.gameMode == GameMode::training)
 	{

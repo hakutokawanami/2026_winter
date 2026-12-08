@@ -2,6 +2,7 @@
 #include"Game/Player/Player.h"
 #include"Game/Battle/BattleManager.h"
 #include"Game/Battle/AttackData.h"
+#include<iterator>
 
 namespace
 {
@@ -10,16 +11,19 @@ namespace
 	//これより遠いと近づく
 	constexpr float kFarDistance = 450.0f;	
 
-	//相手の攻撃を見てからガードするまでのフレーム数
-	constexpr int kReactionFrame = 8;
-	//相手の攻撃をガードしようとする確率(%)
-	constexpr int kGuardRate = 70;
+	//難易度ごとの強さ(CpuLevelの並びと同じ順番)
+	constexpr CpuLevelSetting kLevelSettings[] =
+	{
+		//反応F ガード 段ミス 投げ抜け コンボ 超必 起き攻め 転がる
+		{ 14,    40,    40,    20,      40,    10,  10,      20 },	//弱
+		{  8,    70,    15,    70,      70,    30,  25,      30 },	//中(難易度を入れる前の数字)
+		{  4,    90,     0,    90,      90,    50,  40,      30 },	//強
+	};
+	static_assert(std::size(kLevelSettings) == static_cast<size_t>(CpuLevel::count),
+		"kLevelSettingsの数をCpuLevelの数とそろえてください");
+
 	//つかまれてから投げ抜けのボタンを押すまでのフレーム数(投げ抜けの受付15F以内に収める)
 	constexpr int kThrowBreakReactionFrame = 8;
-	//投げ抜けしようとする確率(%)
-	constexpr int kThrowBreakRate = 70;
-	//コンボを最後まで出そうとする確率(%)
-	constexpr int kComboRate = 70;
 	//コンボ中にボタンを押す間隔
 	constexpr int kComboPressInterval = 6;
 	//ガードし続けるフレーム
@@ -28,12 +32,11 @@ namespace
 	constexpr int kCrouchGuardActionFrame = 25;
 	//236+Yのコマンドを入れるのにかけるフレーム(下→右下→前→前+Y の4フレーム)
 	constexpr int kRushCommandFrame = 4;
-	//近距離で超必殺技を使える状態のとき、使う確率(%)
-	constexpr int kSuperAttackRate = 30;
 }
 
-CpuInputSource::CpuInputSource(const Player& self):
+CpuInputSource::CpuInputSource(const Player& self, CpuLevel level):
 	m_self(self),
+	m_setting(kLevelSettings[static_cast<size_t>(level)]),
 	m_action(Action::wait),
 	m_actionTimer(0),
 	m_attackButton(Button::X),
@@ -41,6 +44,9 @@ CpuInputSource::CpuInputSource(const Player& self):
 	m_throwBreakTimer(-1),
 	m_wasOpponentAttacking(false),
 	m_wasThrown(false),
+	m_isGuessWrong(false),
+	m_wasDown(false),
+	m_getUp(GetUpChoice::normal),
 	m_stick(StickDirection::neutral),
 	m_triggered{},
 	m_doubleTap(StickDirection::neutral),
@@ -64,9 +70,9 @@ void CpuInputSource::Update()
 	//攻撃中かどうか
 	const bool isOpponentAttacking = opponent->IsAttacking();
 	//相手が攻撃を出した瞬間にガードするかどうかを決める
-	if (isOpponentAttacking && !m_wasOpponentAttacking && Random100() < kGuardRate)
+	if (isOpponentAttacking && !m_wasOpponentAttacking && Random100() < m_setting.guardRate)
 	{
-		m_guardReactionTimer = kReactionFrame;
+		m_guardReactionTimer = m_setting.reactionFrame;
 	}
 	//前のフレームに攻撃していたかどうかを保存
 	m_wasOpponentAttacking = isOpponentAttacking;
@@ -80,7 +86,7 @@ void CpuInputSource::Update()
 	//つかまれているかどうか
 	const bool isThrown = m_self.IsThrown();
 	//つかまれた瞬間に投げ抜けするかどうかを決める(つかまれ続けている間は抽選し直さない)
-	if (isThrown && !m_wasThrown && Random100() < kThrowBreakRate)
+	if (isThrown && !m_wasThrown && Random100() < m_setting.throwBreakRate)
 	{
 		m_throwBreakTimer = kThrowBreakReactionFrame;
 	}
@@ -93,6 +99,37 @@ void CpuInputSource::Update()
 	{
 		//X(パンチ)で投げ抜け(Aでもいい)
 		m_triggered[static_cast<size_t>(Button::X)] = true;
+	}
+
+	//ダウンしているかどうか
+	const bool isDown = m_self.IsDown();
+	//ダウンした瞬間に起き上がり方を決める(ダウンしている間は抽選し直さない)
+	if (isDown && !m_wasDown)
+	{
+		const int random = Random100();
+		if (random < m_setting.getUpAttackRate)
+		{
+			m_getUp = GetUpChoice::attack;
+		}
+		else if (random < m_setting.getUpAttackRate + m_setting.getUpRollRate)
+		{
+			m_getUp = GetUpChoice::rollBack;
+		}
+		else
+		{
+			m_getUp = GetUpChoice::normal;
+		}
+	}
+	//前のフレームにダウンしていたかどうかを保存
+	m_wasDown = isDown;
+
+	//ダウン中は起き上がり方の入力だけをする(ほかの行動は考えない)
+	if (isDown)
+	{
+		UpdateDown();
+		//起きたらすぐ次の行動を考える
+		m_actionTimer = 0;
+		return;
 	}
 
 	//行動が終わったら次の行動を決める
@@ -119,7 +156,12 @@ void CpuInputSource::Update()
 		//・上段・中段   → 立ちガード(後ろ)
 		//(上段はしゃがみガードでも空振りするが、中段と同じく立ちガードにそろえておく)
 		const AttackData* attack = opponent->GetAttackData();
-		const bool isLow = attack && attack->level == AttackLevel::low;
+		bool isLow = attack && attack->level == AttackLevel::low;
+		//段を読み間違えるときは逆のガードをする(弱いCPUほど間違える)
+		if (m_isGuessWrong)
+		{
+			isLow = !isLow;
+		}
 		m_stick = ToScreen(isLow ? StickDirection::downLeft : StickDirection::left);
 		break;
 	}
@@ -201,7 +243,7 @@ void CpuInputSource::Think()
 	if (distance > kNearDistance)
 	{
 		//超必殺技が使えるなら、ときどき使う(体力が減って追い込まれたときの切り札)
-		if (m_self.CanSuperAttack() && Random100() < kSuperAttackRate)
+		if (m_self.CanSuperAttack() && Random100() < m_setting.superAttackRate)
 		{
 			m_triggered[static_cast<size_t>(Button::R)] = true;
 			StartAction(Action::attack, 1);
@@ -245,7 +287,7 @@ void CpuInputSource::Think()
 
 	//相手との距離が近いとき
 	//超必殺技が使えるなら、ときどき使う(体力が減って追い込まれたときの切り札)
-	if (m_self.CanSuperAttack() && Random100() < kSuperAttackRate)
+	if (m_self.CanSuperAttack() && Random100() < m_setting.superAttackRate)
 	{
 		m_triggered[static_cast<size_t>(Button::R)] = true;
 		StartAction(Action::attack, 1);
@@ -258,7 +300,7 @@ void CpuInputSource::Think()
 		m_attackButton = Button::X;
 		m_triggered[static_cast<size_t>(Button::X)] = true;
 		//最後まで出すときは、コンボ全体の長さだけボタンを押し続ける
-		const bool fullCombo = Random100() < kComboRate;
+		const bool fullCombo = Random100() < m_setting.comboRate;
 		StartAction(fullCombo ? Action::combo : Action::attack, fullCombo ? 60 : 1);
 	}
 	else if (random < 55)
@@ -296,6 +338,34 @@ void CpuInputSource::StartAction(Action action, int frame)
 {
 	m_action = action;
 	m_actionTimer = frame;
+
+	//ガードを始めたときに、段を読み間違えるかを1回だけ決める
+	//(毎フレーム決めると、立ちとしゃがみがガタガタ切り替わる)
+	if (action == Action::guard)
+	{
+		m_isGuessWrong = Random100() < m_setting.guardMissRate;
+	}
+}
+
+void CpuInputSource::UpdateDown()
+{
+	//DownStateは30F経ったときの入力で起き上がり方を決めるので、ダウン中はずっと入れておく
+	switch (m_getUp)
+	{
+	case GetUpChoice::attack:
+		//ボタン(先行入力が10Fあるので、毎フレーム押しておけば間に合う)
+		m_stick = StickDirection::neutral;
+		m_triggered[static_cast<size_t>(Button::A)] = true;
+		break;
+	case GetUpChoice::rollBack:
+		//後ろ
+		m_stick = ToScreen(StickDirection::left);
+		break;
+	case GetUpChoice::normal:
+		//何も入れない
+		m_stick = StickDirection::neutral;
+		break;
+	}
 }
 
 StickDirection CpuInputSource::ToScreen(StickDirection dir) const

@@ -52,6 +52,10 @@ public:
 	/// <returns></returns>
 	virtual bool IsThrown()const { return false; }
 	/// <summary>
+	/// ダウンしているかどうか(CPUが起き上がり方を選ぶのに使う)
+	/// </summary>
+	virtual bool IsDown()const { return false; }
+	/// <summary>
 	/// ガードブレイク中かどうか
 	/// </summary>
 	/// <returns></returns>

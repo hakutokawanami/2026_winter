@@ -240,6 +240,10 @@ public:
 	/// <returns></returns>
 	bool IsThrown()const;
 	/// <summary>
+	/// ダウンしているかどうか
+	/// </summary>
+	bool IsDown()const;
+	/// <summary>
 	/// ダメージを受ける関数
 	/// </summary>
 	/// <param name="attack"></param>
