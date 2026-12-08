@@ -1,12 +1,10 @@
 ﻿#pragma once
 #include"Engine/Math/Vector2.h"
+#include"EffectManager.h"
 
 class Application
 {
 private:
-	//ウィンドウサイズを入れる変数
-	Size m_windowSize;
-
 	//newも変数宣言もできなくする
 	Application();
 	//コピーコンストラクタも無効にする
@@ -39,4 +37,15 @@ public:
 	/// </summary>
 	/// <returns>ウィンドウサイズ</returns>
 	const Size& GetWindowSize()const;
+	/// <summary>
+	/// エフェクトマネージャー取得
+	/// </summary>
+	/// <returns></returns>
+	EffectManager& GetEffectManager() { return m_effectManager; }
+
+private:
+	//ウィンドウサイズ
+	Size m_windowSize;
+	//エフェクトマネージャー
+	EffectManager m_effectManager;
 };

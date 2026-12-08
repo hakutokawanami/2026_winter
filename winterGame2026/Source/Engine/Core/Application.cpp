@@ -67,6 +67,11 @@ bool Application::Init()
 	//背景色変更(仮)
 	SetBackgroundColor(0, 70, 70);
 
+	//エフェクトマネージャー初期化
+	m_effectManager.Init();
+	//エフェクトのロード
+	m_effectManager.Load("hit", L"Data/Effect/HitImpact/HitImpact.efk");
+
 	//初期化成功
 	return true;
 }
@@ -135,6 +140,7 @@ void Application::Terminate()
 {
 	auto& resourceManager = ResourceManager::GetInstance();
 	resourceManager.ReleaseResources();
+	m_effectManager.End();
 	DxLib_End();
 }
 

@@ -139,6 +139,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Source\Engine\Core\EffectManager.cpp" />
     <ClCompile Include="Source\Game\Player\State\PlayerSuperAttackState.cpp" />
     <ClCompile Include="Source\Game\Player\State\PlayerSuperCinematicState.cpp" />
     <ClCompile Include="Source\Game\Player\State\PlayerSuperVictimState.cpp" />
@@ -207,6 +208,7 @@
     <ClCompile Include="Source\Game\Base\StateBase.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Source\Engine\Core\EffectManager.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerSuperAttackState.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerSuperCinematicState.h" />
     <ClInclude Include="Source\Game\Player\State\PlayerSuperVictimState.h" />
